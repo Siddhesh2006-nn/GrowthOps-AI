@@ -3,3 +3,6 @@ node_modules/
 !.env.example
 output/
 .DS_Store
+
+__pycache__/
+*.pyc

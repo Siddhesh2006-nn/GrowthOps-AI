@@ -35,3 +35,9 @@ Live production URL: https://growthops-ai-gules.vercel.app/
 - Outreach campaign simulation returned 2 eligible, 2 skipped, 2 simulated, 0 messages sent. Creative Studio navigation and form rendered.
 - Actual deployed screenshots: [overview](screenshots/v4-overview.jpg), [outreach](screenshots/v4-outreach.jpg), [creative studio](screenshots/v4-creative-studio.jpg).
 - Responsive CSS and reduced-motion handling implemented; physical mobile-device and full authenticated regression tests were not run in this design release.
+
+## Reference-to-video Creative Studio (v5)
+- Node: 40 passed (6 new UGC validation and scene-plan tests; previous 34 retained).
+- Python: 3 passed. Reference-to-video command construction, consent enforcement and actual moving-fixture FFmpeg composition verified. ffprobe: H.264, AAC, 720×1280, 20.021333 s. This was a synthetic test pattern/tone, not a model result.
+- CUDA and model weights not available in the development host; actual VACE and Kokoro model inference and the interactive notebook are not yet verified.
+- No new n8n workflows are needed; no changes to live messaging, authentication or campaign data.

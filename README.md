@@ -1,7 +1,7 @@
 # GrowthOps AI
 **Multi-client agency operations and UGC-style product creative studio.**
 
-GrowthOps brings campaign imports, exception monitoring, creative version approvals, lead qualification, consent-based multi-channel outreach and reporting into one client-aware workspace. A real product-image-to-video renderer generates a vertical ad without a paid video service.
+GrowthOps brings campaign imports, exception monitoring, creative version approvals, lead qualification, consent-based multi-channel outreach and reporting into one client-aware workspace. The reference-to-video UGC Studio prepares product and optional authorized model photos for open-source GPU generation, narrated vertical ads and human review.
 
 **Live demo:** https://growthops-ai-gules.vercel.app/ (synthetic demo mode).
 
@@ -17,14 +17,18 @@ Open http://127.0.0.1:3000. A synthetic demo is available without signing in. To
 1. **Clients:** add a client with reporting currency.
 2. **Campaigns:** import `examples/campaigns.csv` for an INR client. Re-import updates the matching client/date/platform/campaign. Invalid files do not partially apply.
 3. **Overview:** inspect currency-separated spend/revenue, alerts and pending reviews.
-4. **Creative Studio:** provide a client's product image, accurate benefit and CTA. Preview the script, generate a silent 9:16 clip and download it. Save the script as a draft.
+4. **Creative Studio:** upload a product photo and an optional authorized adult model photo, build four editable narration scenes, render using a configured GPU worker or export the job, import the finished MP4 and save the brief for review. [UGC setup](docs/UGC-STUDIO.md).
 5. **Approvals:** submit the draft, approve the current version or request changes. An edited creative always returns to Draft.
 6. **Leads:** add a lead, score declared intent and budget readiness; update the status.
 7. **Reports:** filter by client and export CSV. 
 8. **Outreach Hub:** create Gmail, Twilio Sandbox or Instagram/Manychat campaigns. Review an opt-in CSV, approve, simulate, and confirm owner-only sending once configured. [Read the setup and delivery guide](docs/OUTREACH.md).
 9. **Automation runs:** review workflow events; configure thresholds in Settings.
 
-## Actual video generation
+## Reference-to-video generation (v5)
+
+The current Studio uses Wan2.1 VACE reference-to-video, Kokoro voiceover and FFmpeg composition. It requires a CUDA GPU for genuine motion; Vercel alone cannot run the model. The browser exports a private job JSON and imports the finished vertical MP4. Local GPU users can generate directly via the loopback API. [Full guide](docs/UGC-STUDIO.md) · [Product-only free GPU notebook](ugc/GrowthOps-Product-Ad.ipynb). No actor lip-sync or customer testimonial is fabricated.
+
+### Legacy template renderer (historical, not the current UGC engine)
 Browser rendering: Canvas + MediaRecorder (WebM or MP4 depending on browser). Keep tab in foreground during recording. Image stays in the browser; output is locally downloaded. The script is a deterministic template, not an LLM or synthetic human testimonial. No music or voice.
 Local H.264 MP4 alternative requires FFmpeg with drawtext and DejaVu fonts:
 ```bash
@@ -49,7 +53,8 @@ flowchart TD
 ```
 - `public/`: responsive ESM application and deterministic domain logic
 - `supabase/`: RLS workspace and outreach migrations, secure Edge gateway, owner-only configuration and one-time worker dispatch tickets
-- `tools/`: local HTTP server and FFmpeg renderer
+- `tools/`: local HTTP server, GPU job API and legacy FFmpeg renderer
+- `ugc/`: real reference-to-video GPU worker, CPU compositor test and interactive product-only research notebook
 - `tests/`: automated domain, outreach and gateway authorization tests
 - `examples/`: synthetic campaign CSV
 - `docs/`: research, blueprint, checklist, evidence
@@ -57,7 +62,7 @@ flowchart TD
 - `vercel.json`: static Vercel build configuration
 
 ## Evidence and boundaries
-34 local tests passed; local FFmpeg output verified with ffprobe. Live browser checks passed for client creation, CSV import, video generation/download, saving draft, review and approval. An independent 5-node [n8n QA workflow](workflows/README.md) passed execution 42251. See [blueprint](docs/BLUEPRINT.md), [research](docs/RESEARCH.md), [checklist](docs/CHECKLIST.md), [test evidence](docs/TEST-EVIDENCE.md).
+40 local Node tests passed; 3 Python worker/compositor tests passed (synthetic motion fixtures, not model inference); local FFmpeg output verified with ffprobe. Live browser checks passed for client creation, CSV import, video generation/download, saving draft, review and approval. An independent 5-node [n8n QA workflow](workflows/README.md) passed execution 42251. See [blueprint](docs/BLUEPRINT.md), [research](docs/RESEARCH.md), [checklist](docs/CHECKLIST.md), [test evidence](docs/TEST-EVIDENCE.md).
 Private cloud workspace uses verified email/password and owner-only RLS; app session is memory-only. The public browser demo uses localStorage and synthetic data. This is a single-agency-owner MVP, not a full team permissions system. For real client data, use private mode only.
 New secure Gmail and Twilio Sandbox n8n workers are deployed; 5 actual security checks passed in n8n execution 42403. Gmail OAuth needs reconnecting; Twilio account responded 200 and Sandbox test setup is required. Instagram uses an exported Manychat setup brief (partner account not connected). No real campaign messages were sent during QA. Live Meta/Google Ads, unattended scheduled ingestion, team invitations, durable video storage and paid avatar/LLM providers are not connected. No ad publishing or spend changes. Audit events are application history, not tamper-proof logs. 
 
@@ -104,3 +109,6 @@ Actual live screenshots (30 December 2026):
 ![Version 4 outreach hub](docs/screenshots/v4-outreach.jpg)
 
 ![Version 4 creative studio](docs/screenshots/v4-creative-studio.jpg)
+
+## Version 5 — UGC generation
+See [reference-to-video architecture and setup](docs/UGC-STUDIO.md). The new 20-second pipeline needs a GPU; neither VACE nor Kokoro model inference has been executed in the development environment. The CPU compositor test used moving test patterns and synthetic tones only. Previous screenshots and walkthroughs are historical evidence, not proof of AI motion.
