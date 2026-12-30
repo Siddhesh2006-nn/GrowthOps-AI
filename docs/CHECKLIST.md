@@ -52,3 +52,10 @@
 - [x] Add separately consented Wan 2.2 Fast single-image fallback using documented API
 - [x] Confirm a real Wan 2.2 Fast provider output and publish original clips
 - [ ] Verify two-reference VACE output (provider returned RuntimeError)
+
+## 31 December follow-up
+- [x] Browser-native Kokoro speech synthesis integration, voice selector, preview, export, cancellation and scene-alignment tests
+- [x] Qwen two-reference image edit adapter, separate consent, reviewed combined reference input, Wan Fast animation routing and mock API tests
+- [ ] Actual local speech inference and final narrated ad live QA
+- [ ] Actual Qwen two-reference GPU inference and model fidelity QA
+- [x] Rollback-only owner-isolation SQL QA script prepared (requires database execution approval)

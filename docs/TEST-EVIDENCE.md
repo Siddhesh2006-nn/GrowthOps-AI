@@ -81,3 +81,6 @@ The final ad includes timed captions and AI-generated disclosure. Download and m
   - `wan22-final-cta.mp4`: `fed63e7d7038c629cdb2ece02f756760c7290708563fb5929b946a79c11dafc1`
   - `wan22-final-demonstration.mp4`: `80eb74cb6effb8ffff342d495fdd6f75b2d9da5f986da2783da57fce2c5474c3`
   - `wan22-final-hook-authenticated.mp4`: `d8869fc525b61369019a461ea5ff51a72df2024fd3e17b52a20d68f65daef420`
+
+## Voice and combined reference release — 31 December 2026
+54/54 JavaScript tests passed, including new tests for exact 20-second PCM scene alignment, overlength rejection without truncation, worker isolation and cancellation, fixed Qwen API contract with rewriting disabled, and explicit Wan Fast combined-reference routing. These tests mock model inference. The previously published product-only real footage remains the independently verified video evidence. Live narration and Qwen inference are separate checks.

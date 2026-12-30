@@ -35,3 +35,29 @@ test('Wan 2.2 Fast single-image API uses documented parameters and refuses dual 
  assert.throws(()=>safeMediaFile({url:HF_SPACE+'/gradio_api/file=.mp4'},HF_FAST_SPACE));
  assert.throws(()=>safeMediaFile({url:'https://evil.invalid/gradio_api/file=x'},'https://evil.invalid'));
 });
+
+test('combined reference uses a fixed Qwen endpoint, disables prompt rewriting and never sends to unrelated domains',async()=>{
+ const {HF_EDIT_SPACE,compositeArguments,renderCombinedReference}=await import('../public/hf-ugc.js');
+ const j={...job,brief:{...job.brief,consent:true}};
+ assert.equal(compositeArguments(j,[{},{}]).at(-1),false);assert.throws(()=>compositeArguments(job,[{},{}]),/likeness consent/);
+ const calls=[];
+ const f=async(url,opts)=>{calls.push(url);assert.ok(url.startsWith(HF_EDIT_SPACE+'/'));assert.equal(opts.headers['X-HF-Authorization'],'Bearer hf_mockToken12345');
+ if(url.endsWith('/config'))return Response.json({dependencies:[{id:3,api_name:'infer',inputs:Array(9).fill(1)}]});
+ if(url.endsWith('/upload')){assert.equal(opts.body.getAll('files').length,2);return Response.json(['/tmp/p','/tmp/m']);}
+ if(url.endsWith('/queue/join')){const body=JSON.parse(opts.body);assert.equal(body.data.length,9);assert.equal(body.data[8],false);return Response.json({event_id:'abc'});}
+ if(url.includes('/queue/data?'))return new Response('data: '+JSON.stringify({msg:'process_completed',success:true,output:{data:[[{image:{url:HF_EDIT_SPACE+'/gradio_api/file=/tmp/combined.jpg'}}],33901]}})+'\n');
+ return new Response(new Uint8Array(2000),{headers:{'content-type':'image/jpeg'}});};
+ const blob=await renderCombinedReference(j,'hf_mockToken12345',()=>{},{fetcher:f});assert.equal(blob.type,'image/jpeg');assert.equal(calls.length,5);
+});
+test('Wan Fast accepts reviewed combined reference for a model scene and sends only that reference',async()=>{
+ const j={...job,brief:{...job.brief,consent:true}};
+ let prepared=0;
+ const f=async(url,opts)=>{assert.ok(url.startsWith(HF_FAST_SPACE+'/'));
+ if(url.endsWith('/config'))return Response.json({dependencies:[{id:3,api_name:'generate_video'}]});
+ if(url.endsWith('/upload')){assert.equal(opts.body.getAll('files').length,1);assert.equal(opts.body.getAll('files')[0].name,'combined.jpg');return Response.json(['/tmp/combined.jpg']);}
+ if(url.endsWith('/queue/join')){assert.match(JSON.parse(opts.body).data[1],/authorized adult presenter/);return Response.json({event_id:'ok'});}
+ if(url.includes('/queue/data?'))return new Response('data: '+JSON.stringify({msg:'process_completed',success:true,output:{data:[{video:{url:HF_FAST_SPACE+'/gradio_api/file=/tmp/video.mp4'}}]}})+'\n');
+ return new Response(new Uint8Array(2000),{headers:{'content-type':'video/mp4'}});};
+ const combined='data:image/jpeg;base64,Y29tYmluZWQ=';
+ await renderHostedShot(j,0,'hf_mockToken12345',()=>{},{provider:'fast',combinedReference:combined,fetcher:f,prepareProduct:async data=>{assert.equal(data,combined);prepared++;return new Blob(['combined'],{type:'image/jpeg'});}});assert.equal(prepared,1);
+});

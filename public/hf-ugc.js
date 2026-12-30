@@ -2,6 +2,8 @@
 export const HF_SPACE='https://linoyts-wan2-1-vace-fast.hf.space';
 export const HF_PAGE='https://huggingface.co/spaces/linoyts/wan2-1-VACE-fast';
 export const HF_FAST_SPACE='https://zerogpu-aoti-wan2-2-fp8da-aoti-faster.hf.space';
+export const HF_EDIT_SPACE='https://qwen-qwen-image-edit-2509.hf.space';
+export const HF_EDIT_PAGE='https://huggingface.co/spaces/Qwen/Qwen-Image-Edit-2509';
 export const HF_FAST_PAGE='https://huggingface.co/spaces/zerogpu-aoti/wan2-2-fp8da-aoti-faster';
 export const HF_PROVIDERS=Object.freeze({
  vace:Object.freeze({origin:HF_SPACE,page:HF_PAGE,label:'Wan VACE',repo:'linoyts/wan2-1-VACE-fast'}),
@@ -21,8 +23,8 @@ export function parseQueueLine(line){
  if(!line.startsWith('data:'))return null;
  try{return JSON.parse(line.slice(5).trim());}catch{return null;}
 }
-export function fastSceneArguments(job,i,file,{draft=false}={}){
- if(job.scenes[i].refs.includes('model'))throw Error('Wan 2.2 Fast accepts one image only. Choose VACE for product and model scenes.');
+export function fastSceneArguments(job,i,file,{draft=false,combinedReference=false}={}){
+ if(job.scenes[i].refs.includes('model')&&!combinedReference)throw Error('Wan 2.2 Fast accepts one image only. Choose VACE for product and model scenes.');
  return [file,shotPrompt(job,i),4,negative,draft?2:5,1,1,33901+i,false];
 }
 export async function portraitProduct(data){
@@ -31,7 +33,7 @@ export async function portraitProduct(data){
  try{const c=document.createElement('canvas');c.width=480;c.height=832;const ctx=c.getContext('2d');ctx.fillStyle='#e5e3de';ctx.fillRect(0,0,480,832);const scale=Math.min(480/image.width,832/image.height),w=Math.round(image.width*scale),h=Math.round(image.height*scale);ctx.drawImage(image,(480-w)/2,(832-h)/2,w,h);return await new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('Could not prepare portrait image.')),'image/jpeg',.92));}finally{image.close();}
 }
 export function safeMediaFile(data,origin=HF_SPACE){
- if(!Object.values(HF_PROVIDERS).some(p=>p.origin===origin))throw Error('Unapproved video provider.');
+ if(!(Object.values(HF_PROVIDERS).some(p=>p.origin===origin)||origin===HF_EDIT_SPACE))throw Error('Unapproved video provider.');
  const d=data?.video??data;
  let url;
  if(typeof d?.url==='string') url=new URL(d.url,origin);
@@ -58,23 +60,25 @@ export function compositionReady(clips,sources){
 }
 const tokenHeader=t=>{if(!/^hf_[A-Za-z0-9_-]{10,}$/.test(t))throw Error('Enter a valid Hugging Face read-only token.');return {'X-HF-Authorization':'Bearer '+t};};
 async function readJson(r){if(!r.ok)throw Error('Hugging Face request failed ('+r.status+'). Check free quota, token and Space status.');return r.json();}
-export async function renderHostedShot(job,i,token,onStatus=()=>{}, {draft=false,fetcher=fetch,signal,provider='vace',prepareProduct=portraitProduct}={}){
+export async function renderHostedShot(job,i,token,onStatus=()=>{}, {draft=false,fetcher=fetch,signal,provider='vace',prepareProduct=portraitProduct,combinedReference=null}={}){
  if(!Object.hasOwn(HF_PROVIDERS,provider))throw Error('Unknown video provider.');
  const origin=HF_PROVIDERS[provider].origin,headers=tokenHeader(token),api=origin+'/gradio_api';
- if(provider==='fast'&&job.scenes[i].refs.includes('model'))throw Error('Wan 2.2 Fast accepts one image only. Choose VACE for product and model scenes.');
+ const needsModel=job.scenes[i].refs.includes('model'),useCombined=provider==='fast'&&needsModel&&typeof combinedReference==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(combinedReference)&&combinedReference.length<=14000000;
+ if(provider==='fast'&&needsModel&&!useCombined)throw Error('Wan 2.2 Fast accepts one image only. Choose VACE for product and model scenes.');
  const config=await readJson(await fetcher(origin+'/config',{headers,signal,credentials:'omit',redirect:'error'}));
  const fn=config.dependencies?.find(d=>d.api_name==='generate_video');
  if(!fn||!Number.isInteger(fn.id))throw Error('Space API changed. Open the Space to render manually.');
- const batch=new FormData();for(const role of job.scenes[i].refs){
-  const file=provider==='fast'?await prepareProduct(job.images[role]):await (await fetch(job.images[role])).blob();batch.append('files',file,role+'.jpg');
+ const roles=useCombined?['combined']:job.scenes[i].refs;
+ const batch=new FormData();for(const role of roles){
+  const data=role==='combined'?combinedReference:job.images[role];const file=provider==='fast'?await prepareProduct(data):await (await fetch(data)).blob();batch.append('files',file,role+'.jpg');
  }
  onStatus('Uploading references to Hugging Face…');
  const paths=await readJson(await fetcher(api+'/upload',{method:'POST',headers,body:batch,signal,credentials:'omit',redirect:'error'}));
- if(!Array.isArray(paths)||paths.length!==job.scenes[i].refs.length||paths.some(p=>typeof p!=='string'))throw Error('Unexpected upload response.');
- const files=paths.map((path,k)=>({path,orig_name:job.scenes[i].refs[k]+'.jpg',meta:{_type:'gradio.FileData'}}));
+ if(!Array.isArray(paths)||paths.length!==roles.length||paths.some(p=>typeof p!=='string'))throw Error('Unexpected upload response.');
+ const files=paths.map((path,k)=>({path,orig_name:roles[k]+'.jpg',meta:{_type:'gradio.FileData'}}));
  const session=crypto.randomUUID().replaceAll('-','');
  onStatus('Waiting for free GPU…');
- await readJson(await fetcher(api+'/queue/join',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({data:provider==='fast'?fastSceneArguments(job,i,files[0],{draft}):sceneArguments(job,i,files,{draft}),fn_index:fn.id,session_hash:session}),signal,credentials:'omit',redirect:'error'}));
+ await readJson(await fetcher(api+'/queue/join',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({data:provider==='fast'?fastSceneArguments(job,i,files[0],{draft,combinedReference:useCombined}):sceneArguments(job,i,files,{draft}),fn_index:fn.id,session_hash:session}),signal,credentials:'omit',redirect:'error'}));
  const stream=await fetcher(api+'/queue/data?session_hash='+encodeURIComponent(session),{headers,signal,credentials:'omit',redirect:'error'});
  if(!stream.ok||!stream.body)throw Error('Could not connect to the GPU queue.');
  const reader=stream.body.getReader(),decoder=new TextDecoder();let buffer='',output=null;
@@ -113,4 +117,43 @@ export async function composeHostedAd(clips,lines,audioFile,onProgress=()=>{}){
   for(let i=0;i<4;i++){const v=videos[i];await v.play();await new Promise((resolve,reject)=>{let timeout=setTimeout(()=>reject(Error('Composition timed out. Keep Studio visible.')),8000);const tick=()=>{const elapsed=performance.now()-started;paint(v,lines[i]);onProgress(Math.min(1,elapsed/20000));if(elapsed<(i+1)*5000){raf=requestAnimationFrame(tick);}else{clearTimeout(timeout);resolve();}};tick();});v.pause();}
   rec.stop();return await result;
  }finally{cancelAnimationFrame(raf);if(rec?.state==='recording')rec.stop();videos.forEach(v=>{v.pause();v.removeAttribute('src');v.load();});urls.forEach(u=>URL.revokeObjectURL(u));stream.getTracks().forEach(t=>t.stop());if(audioCtx)await audioCtx.close().catch(()=>{});}
+}
+
+export function compositePrompt(job){
+ if(!job?.brief?.consent||!job.images?.product||!job.images?.model)throw Error('Two reference photos and likeness consent are required.');
+ return 'Create one photorealistic vertical smartphone ad reference. Image 1 is the product: '+job.brief.product+'. Image 2 is the authorized adult presenter. Keep the exact face, hair, appearance, product packaging, color, and geometry. Show the presenter naturally holding the product in a candid indoor lifestyle setting, product and face clearly visible. No new words, logos, fake claims, or artificial collage. One coherent photograph.';
+}
+export function compositeArguments(job,files){
+ if(files.length!==2)throw Error('Two reference images required.');
+ // Official Qwen Image Edit Space infer() takes a gallery, prompt, seed, randomize, guidance, steps, height, width, and rewrite_prompt.
+ // Disable rewrite_prompt: its optional external text/image rewriting service is not used.
+ return [files.map(image=>({image,caption:null})),compositePrompt(job),33901,false,4,20,1024,576,false];
+}
+export async function renderCombinedReference(job,token,onStatus=()=>{},{fetcher=fetch,signal}={}){
+ compositePrompt(job);const origin=HF_EDIT_SPACE,api=origin+'/gradio_api',headers=tokenHeader(token);
+ const config=await readJson(await fetcher(origin+'/config',{headers,signal,credentials:'omit',redirect:'error'})),fn=config.dependencies?.find(d=>d.api_name==='infer'&&d.inputs?.length===9);
+ if(!fn||!Number.isInteger(fn.id))throw Error('Qwen image-edit API changed. Open the public Space and import a reviewed combined photo instead.');
+ const batch=new FormData();for(const role of ['product','model'])batch.append('files',await (await fetch(job.images[role])).blob(),role+'.jpg');
+ onStatus('Uploading two reference photos to Qwen…');
+ const paths=await readJson(await fetcher(api+'/upload',{method:'POST',headers,body:batch,signal,credentials:'omit',redirect:'error'}));
+ if(!Array.isArray(paths)||paths.length!==2||paths.some(p=>typeof p!=='string'))throw Error('Unexpected Qwen upload response.');
+ const files=paths.map((path,k)=>({path,orig_name:['product.jpg','model.jpg'][k],meta:{_type:'gradio.FileData'}}));
+ const session=crypto.randomUUID().replaceAll('-','');
+ await readJson(await fetcher(api+'/queue/join',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({data:compositeArguments(job,files),fn_index:fn.id,session_hash:session}),signal,credentials:'omit',redirect:'error'}));
+ onStatus('Waiting for Qwen shared GPU…');
+ const stream=await fetcher(api+'/queue/data?session_hash='+encodeURIComponent(session),{headers,signal,credentials:'omit',redirect:'error'});
+ if(!stream.ok||!stream.body)throw Error('Could not connect to image-edit queue.');
+ const reader=stream.body.getReader(),decoder=new TextDecoder();let buffer='',output=null;
+ try{outer:while(true){const {value,done}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});if(buffer.length>1000000)throw Error('Unexpected Qwen queue response.');
+ for(let at;(at=buffer.indexOf('\n'))>=0;){const line=buffer.slice(0,at);buffer=buffer.slice(at+1);const msg=parseQueueLine(line);if(!msg)continue;
+ if(msg.msg==='estimation')onStatus('Qwen image queued · position '+(Number.isInteger(msg.rank)?msg.rank+1:'pending'));
+ if(msg.msg==='process_starts'||msg.msg==='progress')onStatus('Creating combined model + product reference…');
+ if(msg.msg==='unexpected_error'||msg.msg==='queue_full'||msg.msg==='server_stopped'||msg.success===false)throw Error(providerFailure(msg));
+ if(msg.msg==='process_completed'){output=msg.output?.data?.[0]?.[0]?.image;break outer;}
+ }}}finally{await reader.cancel().catch(()=>{});}
+ if(!output)throw Error('Qwen returned no usable image. Import a combined reference instead.');
+ const media=safeMediaFile(output,origin),response=await fetcher(media,{headers,signal,credentials:'omit',redirect:'error'});
+ if(!response.ok)throw Error('Combined image could not be downloaded.');
+ const blob=await response.blob();if(blob.size<1000||blob.size>12000000||!/^image\/(jpeg|png|webp)$/.test(blob.type))throw Error('Qwen returned an invalid image.');
+ return blob;
 }

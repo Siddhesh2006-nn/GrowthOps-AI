@@ -119,3 +119,6 @@ See [reference-to-video architecture and setup](docs/UGC-STUDIO.md). The new 20-
 
 ### Creative Studio: hosted Hugging Face route
 The dashboard now defaults to a free-account ZeroGPU reference-to-video integration with per-shot progress and a browser composition step. No Colab is needed for this route. See [setup and verification boundary](docs/HUGGING-FACE-STUDIO.md). Hosted services have quota and availability constraints. An authenticated Wan 2.2 Fast run succeeded: four motion clips, captioned browser assembly, download and draft approval save; the VACE two-image path and dubbed export remain unverified. [Actual rendered ad](docs/evidence/growthops-real-ugc-demo.mp4).
+
+### Browser voice and combined-reference pipeline (31 December 2026)
+Creative Studio now has a local Kokoro voice generator, per-scene timing and WAV preview/download. If direct VACE fails, Qwen Image Edit can create a single combined product/model reference (separate upload consent), or the user can import their own authorized reference. Human visual approval is required before passing the combined photo to the verified Wan Fast animation pipeline. Model and voice runtime availability is still subject to live QA. See [Hosted Studio guide](docs/HUGGING-FACE-STUDIO.md) and [test evidence](docs/TEST-EVIDENCE.md).
