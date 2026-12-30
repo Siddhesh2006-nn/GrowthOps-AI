@@ -41,3 +41,6 @@ Live production URL: https://growthops-ai-gules.vercel.app/
 - Python: 3 passed. Reference-to-video command construction, consent enforcement and actual moving-fixture FFmpeg composition verified. ffprobe: H.264, AAC, 720×1280, 20.021333 s. This was a synthetic test pattern/tone, not a model result.
 - CUDA and model weights not available in the development host; actual VACE and Kokoro model inference and the interactive notebook are not yet verified.
 - No new n8n workflows are needed; no changes to live messaging, authentication or campaign data.
+- Actual Vercel desktop QA: uploaded a synthetic product image, filled the brief, selected Product demo style, generated the 4-scene editable storyboard, downloaded the 20-second private JSON job; decoded the exported JPEG with the Python worker. Public app explicitly reported no GPU worker, with generation disabled. No real model or customer photos uploaded.
+- Colab notebook loaded successfully in the connected Google account and displayed T4 as selected. Actual runtime allocation and model installation not yet verified.
+- Browser imported a 20-second vertical moving test fixture; the player accepted it, enabled download and labeled it user-imported (generation not verified). The test media was not saved as an ad.
