@@ -8,7 +8,7 @@
 - [x] Version-aware creative approval workflow
 - [x] Lead qualification, reporting and activity history
 - [x] Browser-based video rendering code and local FFmpeg renderer
-- [x] 14 domain unit tests executed successfully
+- [x] 30 automated tests executed successfully
 - [x] Actual FFmpeg MP4 produced and verified
 - [x] Public GitHub repository created
 - [x] Hosted dashboard smoke test (demo mode)
@@ -19,5 +19,18 @@
 - [x] Manual synthetic n8n workflow created and executed successfully
 - [ ] Real authorized ad account integration, scheduled ingestion and email digest
 - [ ] Team roles and private cloud media storage
-- [x] Actual dashboard/n8n screenshots and 27-second evidence walkthrough
+- [x] Original and updated dashboard/n8n screenshots and 42-second evidence walkthrough
 - [ ] LinkedIn publication after final live-integration verification
+
+## Outreach release
+- [x] Consent CSV import, deduplication, suppression, approvals and safe simulation
+- [x] Private owner-only gateway and one-time dispatch tickets
+- [x] Published Gmail and WhatsApp Sandbox n8n workers
+- [x] Actual security execution: five assertions passed; zero messages sent
+- [x] Instagram/Manychat partner setup brief
+- [x] Original current n8n screenshots and portfolio draft
+- [ ] Reconnect Gmail OAuth and configure matching verified owner sender
+- [ ] Configure joined Twilio Sandbox device and approved template; verify one test
+- [ ] Connect eligible professional Instagram profile through Manychat
+- [ ] Real provider delivery and authenticated cross-account isolation tests
+- [ ] Publish LinkedIn post after owner confirms readiness

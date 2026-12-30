@@ -18,3 +18,15 @@ This is a manual QA workflow, separate from the browser application; it uses no 
 | Secure outreach QA | [Open](https://siddhesh.n8ns.host/workflow/emEXxOu4llXTvC7e) | [JSON](secure-outreach-qa.json) |
 
 The workers were published in the owner's personal project with no retained execution payloads. Attach your own credential when importing. The configured Gateway is private and fail-closed; no public webhook request can send without a valid single-use ticket. The [actual synthetic QA result](outreach-qa-result.json) proves 5 health/unauthorized-path assertions passed, no provider send actions reached. This is not a real email or WhatsApp delivery test. See [operator setup](../docs/OUTREACH.md).
+
+
+### Gmail — published 7-node worker
+![Actual original n8n canvas](../docs/screenshots/v3-n8n-gmail.jpg)
+
+### Twilio WhatsApp Sandbox — published 5-node worker
+![Actual original n8n canvas](../docs/screenshots/v3-n8n-twilio.jpg)
+
+### Security validation — execution 42403
+![Actual success screen in n8n](../docs/screenshots/v3-n8n-security-qa.jpg)
+
+Both workers are published, but real delivery remains disabled pending provider setup. These editor screenshots prove configuration, and the QA screenshot proves an actual synthetic rejection/health test, **not** delivery to any real recipient.

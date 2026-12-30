@@ -1,5 +1,5 @@
 # Test evidence
-Executed locally using Node.js v24.24.0: 14 tests, 14 passed, 0 failed.
+Original suite executed locally using Node.js v24.24.0: 14 tests, 14 passed, 0 failed.
 Coverage: CSV duplicate update, atomic validation, CSV quoting and malformed input, currency separation, integer minor units, zero denominator, alert idempotence, approval transitions/version, revision feedback, lead score and dedupe, client report filter, CSV formula injection, script fidelity and seeded data.
 FFmpeg 7.1.6 rendered a real 12-second H.264 720×1280 clip from a synthetic test image using the local renderer. ffprobe confirmed width, height, codec and duration.
 Supabase migration applied successfully to isolated GrowthOps project. Owner-only policy is implemented; live cross-account test is still due.
@@ -15,3 +15,15 @@ Live production URL: https://growthops-ai-gules.vercel.app/
 - n8n campaign monitoring QA execution 42251 succeeded: two alerts for the zero-leads underperforming synthetic USD campaign; INR launch ROAS 2.6x. This is an independent manual QA workflow, not a scheduled live integration.
 - Dark-theme deployment verified separately: overview rendered correctly, INR/USD selection updated KPIs and chart; product image preview worked after redesign.
 - Actual workflow and successful execution screenshots are in docs/screenshots, from the connected n8n editor.
+
+
+## Outreach and current deployment — 30 December 2026
+- Re-executed the current automated suite: **30 passed / 0 failed** (domain, outreach rules, mocked gateway authorization).
+- Actual Vercel UI verified: dashboard loaded; Outreach Hub listed Gmail, WhatsApp and Instagram. Opened the synthetic subscriber campaign and ran simulation: 2 eligible, 2 skipped, 2 simulated, 0 sends.
+- The actual live n8n worker canvases display Published status. Gmail has 7 nodes, WhatsApp 5 nodes.
+- Real n8n synthetic security execution 42403 succeeded in 5.354s; health and rejection checks all passed. Sanitized machine-readable evidence: [outreach-qa-result.json](../workflows/outreach-qa-result.json). This is not a live delivery test.
+- A transient n8n init request returned HTTP 503 during capture; the workflow canvas subsequently loaded. No workflow was modified during capture.
+- Read-only Twilio account connectivity check succeeded previously; Gmail OAuth failed and needs reauthorization. Live provider sends remain disabled; no real messages sent.
+- Current original [dashboard](screenshots/v3-overview.jpg), [outreach hub](screenshots/v3-outreach.jpg), [campaign review](screenshots/v3-campaign-review.jpg), [Gmail canvas](screenshots/v3-n8n-gmail.jpg), [Twilio canvas](screenshots/v3-n8n-twilio.jpg), and [security execution](screenshots/v3-n8n-security-qa.jpg) screenshots captured from the live apps.
+- [Current evidence montage](growthops-v3-walkthrough.mp4): H.264, 1280 × 900, 42.1 seconds, silent; includes the actual earlier rendered vertical product-ad sample. Not a continuous recording.
+- Full authenticated cross-account isolation, real inbox delivery, joined-device WhatsApp delivery, and Manychat live channel connection remain unverified.
