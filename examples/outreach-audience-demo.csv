@@ -1,0 +1,5 @@
+name,email,phone,email_opt_in,whatsapp_opt_in,consent_at,consent_source
+Alex,alex@example.test,+12025550101,yes,yes,2026-01-01,Synthetic opt-in fixture
+Morgan,morgan@example.test,+12025550102,yes,yes,2026-01-01,Synthetic opt-in fixture
+Casey,casey@example.test,+12025550103,no,no,,No consent
+Alex duplicate,alex@example.test,+12025550101,yes,yes,2026-01-01,Duplicate synthetic fixture

@@ -1,0 +1,240 @@
+{
+  "name": "GrowthOps | Secure outreach QA",
+  "nodes": [
+    {
+      "id": "6b7a830f-dba7-4e81-9390-766692b36334",
+      "name": "Run synthetic security QA",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "1f094b01-61d7-4e02-90f1-945168347646",
+      "name": "Gateway health",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://rgwxrmbpqvxsprjwbjmq.supabase.co/functions/v1/growthops-outreach/health",
+        "authentication": "none",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 20000
+        }
+      }
+    },
+    {
+      "id": "dbdc0094-e1d9-4d97-9446-f882705b6f18",
+      "name": "Anonymous owner controls",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        520,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://rgwxrmbpqvxsprjwbjmq.supabase.co/functions/v1/growthops-outreach/status",
+        "authentication": "none",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 20000
+        }
+      }
+    },
+    {
+      "id": "d3eb9d9a-8b77-4841-9af9-bac9050cdab4",
+      "name": "Invalid dispatch ticket",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        780,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://rgwxrmbpqvxsprjwbjmq.supabase.co/functions/v1/growthops-outreach/redeem",
+        "authentication": "none",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\"ticket\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"channel\":\"Gmail\"}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 20000
+        }
+      }
+    },
+    {
+      "id": "e038fb87-7c6a-4f71-bcd7-a40b453754b4",
+      "name": "Gmail webhook rejects fake ticket",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1040,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://siddhesh.n8ns.host/webhook/growthops-gmail-dispatch-v1",
+        "authentication": "none",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\"ticket\":\"0000000000000000000000000000000000000000000000000000000000000000\"}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 20000
+        }
+      }
+    },
+    {
+      "id": "1e152c11-b572-49ae-843e-b5a320cbfea8",
+      "name": "Twilio webhook rejects fake ticket",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1300,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://siddhesh.n8ns.host/webhook/growthops-twilio-sandbox-v1",
+        "authentication": "none",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\"ticket\":\"0000000000000000000000000000000000000000000000000000000000000000\"}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 20000
+        }
+      }
+    },
+    {
+      "id": "f06e25a9-849e-475e-9c19-06bf3b834212",
+      "name": "Verify all rejection and health assertions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1560,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const checks=[{\"name\":\"Gateway health\",\"expected\":200},{\"name\":\"Anonymous owner controls\",\"expected\":403},{\"name\":\"Invalid dispatch ticket\",\"expected\":403},{\"name\":\"Gmail webhook rejects fake ticket\",\"expected\":null},{\"name\":\"Twilio webhook rejects fake ticket\",\"expected\":null}].map(x=>{const r=$(x.name).first().json;return {check:x.name,status:r.statusCode,passed:x.expected===null?r.statusCode>=400:r.statusCode===x.expected}});if(checks.some(x=>!x.passed))throw Error('Security assertion failed: '+JSON.stringify(checks));return [{json:{checks,passed:checks.length,externalMessages:0,label:'Synthetic invalid-ticket QA'}}];"
+      }
+    }
+  ],
+  "connections": {
+    "Run synthetic security QA": {
+      "main": [
+        [
+          {
+            "node": "Gateway health",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gateway health": {
+      "main": [
+        [
+          {
+            "node": "Anonymous owner controls",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anonymous owner controls": {
+      "main": [
+        [
+          {
+            "node": "Invalid dispatch ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Invalid dispatch ticket": {
+      "main": [
+        [
+          {
+            "node": "Gmail webhook rejects fake ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail webhook rejects fake ticket": {
+      "main": [
+        [
+          {
+            "node": "Twilio webhook rejects fake ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Twilio webhook rejects fake ticket": {
+      "main": [
+        [
+          {
+            "node": "Verify all rejection and health assertions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}

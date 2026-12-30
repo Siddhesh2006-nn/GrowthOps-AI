@@ -1,0 +1,164 @@
+{
+  "name": "GrowthOps | Twilio — WhatsApp Sandbox dispatch",
+  "nodes": [
+    {
+      "id": "ffde4748-b1db-4a3b-9dce-c5f6d1620e0f",
+      "name": "Receive one-time dispatch ticket",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "growthops-twilio-sandbox-v1",
+        "authentication": "none",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson"
+      }
+    },
+    {
+      "id": "84bd44b8-28fb-4599-9d60-ca6980eb5a9b",
+      "name": "Redeem ticket at secure gateway",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://rgwxrmbpqvxsprjwbjmq.supabase.co/functions/v1/growthops-outreach/redeem",
+        "authentication": "none",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ticket:$json.body.ticket,channel:\"WhatsApp\"}) }}",
+        "options": {
+          "timeout": 10000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "a4b5a13e-a4e4-4817-a28e-890a2fd91bf7",
+      "name": "Validate exact channel payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const x=$input.first().json;if(typeof x.accountSid!=='string'||!/^AC[a-f0-9]{32}$/i.test(x.accountSid)||typeof x.form!=='string'||!x.form.startsWith('From=whatsapp%3A%2B14155238886&To=whatsapp%3A%2B')||!x.form.includes('&ContentSid=HX'))throw Error('Invalid authorized Sandbox payload');return [{json:{accountSid:x.accountSid,form:x.form}}];"
+      }
+    },
+    {
+      "id": "14a8cc1c-48c4-46a4-bca9-18657377cc02",
+      "name": "Twilio — send Sandbox template",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        780,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ \"https://api.twilio.com/2010-04-01/Accounts/\"+$json.accountSid+\"/Messages.json\" }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "twilioApi",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/x-www-form-urlencoded",
+        "body": "={{ $json.form }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 12000
+        }
+      }
+    },
+    {
+      "id": "442f3760-9542-4c00-b944-211e44006d01",
+      "name": "Return delivery acceptance only",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const x=$input.first().json;const id=x.body?.sid;const s=x.statusCode;return [{json:{status:s>=200&&s<300&&typeof id==='string'?'accepted':s>=400&&s<500&&s!==429?'failed':'uncertain',providerId:typeof id==='string'?id:null}}];"
+      }
+    }
+  ],
+  "connections": {
+    "Receive one-time dispatch ticket": {
+      "main": [
+        [
+          {
+            "node": "Redeem ticket at secure gateway",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redeem ticket at secure gateway": {
+      "main": [
+        [
+          {
+            "node": "Validate exact channel payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate exact channel payload": {
+      "main": [
+        [
+          {
+            "node": "Twilio — send Sandbox template",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Twilio — send Sandbox template": {
+      "main": [
+        [
+          {
+            "node": "Return delivery acceptance only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false,
+    "executionTimeout": 50
+  },
+  "active": false
+}

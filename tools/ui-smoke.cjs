@@ -1,0 +1,36 @@
+// Optional: install Playwright in the development environment. Does not send messages.
+const { chromium } = require('playwright');
+const assert=require('node:assert/strict');
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
+ const page=await browser.newPage({viewport:{width:1440,height:980},deviceScaleFactor:1});
+ let errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(process.env.GROWTHOPS_TEST_URL||'http://127.0.0.1:3000/');await page.waitForSelector('#performanceChart');await page.waitForTimeout(450);
+ await page.screenshot({path:'docs/screenshots/dashboard-v3.jpg',type:'jpeg',quality:88,fullPage:true});
+ await page.getByRole('button',{name:'Outreach Hub',exact:false}).first().click();await page.waitForSelector('h1:has-text("Outreach Hub")');await page.waitForTimeout(450);
+ await page.screenshot({path:'docs/screenshots/outreach-hub.jpg',type:'jpeg',quality:88,fullPage:true});
+ await page.getByRole('button',{name:'Open',exact:true}).first().click();await page.getByRole('button',{name:'Export Manychat setup brief'}).waitFor();await page.getByRole('button',{name:'Close',exact:true}).click();
+ await page.getByRole('button',{name:'＋ New campaign',exact:true}).click();
+ await page.getByRole('button',{name:'Create Gmail campaign',exact:true}).click();
+ await page.locator('#outreachForm input[name=title]').fill('Synthetic UI smoke');
+ await page.locator('#outreachForm input[name=subject]').fill('Demo subscriber email');
+ await page.locator('#outreachForm input[name=sender]').fill('Demo Studio');
+ await page.locator('#outreachForm input[name=address]').fill('100 Example Lane');
+ await page.locator('#outreachForm textarea[name=body]').fill('Hi {{name}}, this is a synthetic test.');
+ await page.getByRole('button',{name:'Use synthetic audience',exact:true}).click();
+ await page.getByRole('button',{name:'Save draft',exact:true}).click();
+ await page.getByText('Synthetic UI smoke',{exact:true}).waitFor();
+ await page.getByRole('row').filter({hasText:'Synthetic UI smoke'}).getByRole('button',{name:'Open',exact:true}).click();
+ await page.getByRole('button',{name:'Approve campaign',exact:true}).click();
+ await page.getByRole('button',{name:'Run safe simulation',exact:true}).click();
+ await page.getByText('Simulation finished. No messages sent.').waitFor();
+ await page.screenshot({path:'docs/screenshots/campaign-review.jpg',type:'jpeg',quality:88});
+ assert.equal(await page.getByRole('button',{name:'Send next 5 eligible',exact:true}).count(),0);
+ await page.getByRole('button',{name:'Close',exact:true}).click();
+ await page.setViewportSize({width:390,height:844});await page.waitForTimeout(300);
+ await page.screenshot({path:'docs/screenshots/outreach-mobile.jpg',type:'jpeg',quality:88,fullPage:true});
+ const scroll=await page.evaluate(()=>({width:document.documentElement.scrollWidth,inner:innerWidth}));
+ assert.ok(scroll.width<=scroll.inner+2,'Page overflow on mobile: '+JSON.stringify(scroll));
+ assert.deepEqual(errors,[]);
+ await browser.close();console.log(JSON.stringify({status:'passed',checks:['Overview rendering','Outreach sample seed','Instagram brief action','Gmail draft + CSV','Approval','Dry run','No demo send button','Mobile viewport','No page errors'],externalMessages:0}));
+})().catch(e=>{console.error(e);process.exit(1)});

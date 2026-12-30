@@ -1,0 +1,39 @@
+{
+  "workflowId": "emEXxOu4llXTvC7e",
+  "executionId": "42403",
+  "executionStatus": "success",
+  "startedAt": "2026-12-30T05:21:47.845Z",
+  "finishedAt": "2026-12-30T05:21:53.199Z",
+  "result": {
+    "checks": [
+      {
+        "check": "Gateway health",
+        "status": 200,
+        "passed": true
+      },
+      {
+        "check": "Anonymous owner controls",
+        "status": 403,
+        "passed": true
+      },
+      {
+        "check": "Invalid dispatch ticket",
+        "status": 403,
+        "passed": true
+      },
+      {
+        "check": "Gmail webhook rejects fake ticket",
+        "status": 500,
+        "passed": true
+      },
+      {
+        "check": "Twilio webhook rejects fake ticket",
+        "status": 500,
+        "passed": true
+      }
+    ],
+    "passed": 5,
+    "externalMessages": 0,
+    "label": "Synthetic invalid-ticket QA"
+  }
+}

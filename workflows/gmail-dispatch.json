@@ -1,0 +1,225 @@
+{
+  "name": "GrowthOps | Gmail — approved dispatch",
+  "nodes": [
+    {
+      "id": "2ff91acf-6a02-4450-95bc-0bcbe51e6c38",
+      "name": "Receive one-time dispatch ticket",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "growthops-gmail-dispatch-v1",
+        "authentication": "none",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson"
+      }
+    },
+    {
+      "id": "34455ecd-69cd-43ce-a508-dcd522131d72",
+      "name": "Redeem ticket at secure gateway",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://rgwxrmbpqvxsprjwbjmq.supabase.co/functions/v1/growthops-outreach/redeem",
+        "authentication": "none",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ticket:$json.body.ticket,channel:\"Gmail\"}) }}",
+        "options": {
+          "timeout": 10000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "9f2d272d-02ef-4d87-9a38-c4f8913aa39d",
+      "name": "Validate exact channel payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const x=$input.first().json;if(typeof x.raw!=='string'||!/^[A-Za-z0-9_-]+$/.test(x.raw)||typeof x.sender!=='string')throw Error('Invalid authorized Gmail payload');return [{json:{raw:x.raw,sender:x.sender}}];"
+      }
+    },
+    {
+      "id": "36f82258-6e69-44fe-ba22-b63b8da18f32",
+      "name": "Gmail — send approved email",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1300,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "gmailOAuth2",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({raw:$json.raw}) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 12000
+        }
+      }
+    },
+    {
+      "id": "eb0d7bec-8fb3-4a3f-a570-4352ec80d754",
+      "name": "Return delivery acceptance only",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1560,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const x=$input.first().json;const id=x.body?.id;const s=x.statusCode;return [{json:{status:s>=200&&s<300&&typeof id==='string'?'accepted':s>=400&&s<500&&s!==429?'failed':'uncertain',providerId:typeof id==='string'?id:null}}];"
+      }
+    },
+    {
+      "id": "bf435199-e138-4ba3-a103-ae4ffb74014f",
+      "name": "Verify configured Gmail sender",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        780,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://gmail.googleapis.com/gmail/v1/users/me/profile",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "gmailOAuth2",
+        "options": {
+          "timeout": 10000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "670b6d62-5378-46e8-aafc-7bd79a5c6db2",
+      "name": "Confirm sender matches approved account",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const payload=$('Validate exact channel payload').first().json;const profile=$input.first().json;if(typeof profile.emailAddress!=='string'||profile.emailAddress.toLowerCase()!==payload.sender.toLowerCase())throw Error('Configured Gmail sender does not match authorized credential');return [{json:{raw:payload.raw}}];"
+      }
+    }
+  ],
+  "connections": {
+    "Receive one-time dispatch ticket": {
+      "main": [
+        [
+          {
+            "node": "Redeem ticket at secure gateway",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redeem ticket at secure gateway": {
+      "main": [
+        [
+          {
+            "node": "Validate exact channel payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail — send approved email": {
+      "main": [
+        [
+          {
+            "node": "Return delivery acceptance only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate exact channel payload": {
+      "main": [
+        [
+          {
+            "node": "Verify configured Gmail sender",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify configured Gmail sender": {
+      "main": [
+        [
+          {
+            "node": "Confirm sender matches approved account",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirm sender matches approved account": {
+      "main": [
+        [
+          {
+            "node": "Gmail — send approved email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false,
+    "executionTimeout": 50
+  },
+  "active": false
+}
