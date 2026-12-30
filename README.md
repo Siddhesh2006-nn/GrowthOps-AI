@@ -59,3 +59,12 @@ flowchart TD
 14 local tests passed; local FFmpeg output verified with ffprobe. Live browser checks passed for client creation, CSV import, video generation/download, saving draft, review and approval. An independent 5-node [n8n QA workflow](workflows/README.md) passed execution 42251. See [blueprint](docs/BLUEPRINT.md), [research](docs/RESEARCH.md), [checklist](docs/CHECKLIST.md), [test evidence](docs/TEST-EVIDENCE.md).
 Private cloud workspace uses verified email/password and owner-only RLS; app session is memory-only. The public browser demo uses localStorage and synthetic data. This is a single-agency-owner MVP, not a full team permissions system. For real client data, use private mode only.
 Live Meta/Google connections, unattended scheduled ingestion, email delivery, team invitations, durable video storage and paid avatar/LLM providers are not connected. No ad publishing or spend changes. Audit events are application history, not tamper-proof logs. 
+
+## Screenshots — actual deployment
+![GrowthOps dark dashboard](docs/screenshots/dashboard.jpg)
+
+![Creative Studio with a product preview](docs/screenshots/creative-studio.jpg)
+
+![Original n8n campaign QA canvas](docs/screenshots/n8n-workflow.jpg)
+
+![Successful n8n execution](docs/screenshots/n8n-success.jpg)

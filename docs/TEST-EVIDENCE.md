@@ -13,3 +13,5 @@ Live production URL: https://growthops-ai-gules.vercel.app/
 - All demo edits remain in the isolated browser workspace.
 - RLS catalog inspection: enabled, anonymous SELECT denied, authenticated SELECT permitted, four owner-scoped policies. Verified account sign-in and cross-user isolation still require a live account test.
 - n8n campaign monitoring QA execution 42251 succeeded: two alerts for the zero-leads underperforming synthetic USD campaign; INR launch ROAS 2.6x. This is an independent manual QA workflow, not a scheduled live integration.
+- Dark-theme deployment verified separately: overview rendered correctly, INR/USD selection updated KPIs and chart; product image preview worked after redesign.
+- Actual workflow and successful execution screenshots are in docs/screenshots, from the connected n8n editor.
