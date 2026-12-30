@@ -30,3 +30,8 @@ Live production URL: https://growthops-ai-gules.vercel.app/
 
 ## Alpine glass design release
 34 Node tests passed locally, including the four new chart aggregation/normalization tests. The original 30 tests continue to pass. The data model, provider gateway and credential settings are unchanged.
+
+- Actual Vercel desktop browser smoke check: INR ₹65,930 spend, 2.49× ROAS; USD $749 spend, $2,022.30 revenue, Meta 100% allocation; selected example client Kinfolk Coffee ₹33,390 spend and 112 leads with Google 100% allocation.
+- Outreach campaign simulation returned 2 eligible, 2 skipped, 2 simulated, 0 messages sent. Creative Studio navigation and form rendered.
+- Actual deployed screenshots: [overview](screenshots/v4-overview.jpg), [outreach](screenshots/v4-outreach.jpg), [creative studio](screenshots/v4-creative-studio.jpg).
+- Responsive CSS and reduced-motion handling implemented; physical mobile-device and full authenticated regression tests were not run in this design release.

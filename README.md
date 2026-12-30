@@ -62,7 +62,7 @@ Private cloud workspace uses verified email/password and owner-only RLS; app ses
 New secure Gmail and Twilio Sandbox n8n workers are deployed; 5 actual security checks passed in n8n execution 42403. Gmail OAuth needs reconnecting; Twilio account responded 200 and Sandbox test setup is required. Instagram uses an exported Manychat setup brief (partner account not connected). No real campaign messages were sent during QA. Live Meta/Google Ads, unattended scheduled ingestion, team invitations, durable video storage and paid avatar/LLM providers are not connected. No ad publishing or spend changes. Audit events are application history, not tamper-proof logs. 
 
 ## Demo walkthrough
-[Watch the current 42-second GrowthOps walkthrough](docs/growthops-v3-walkthrough.mp4) — actual Vercel screenshots, approved-campaign simulation, published Gmail and WhatsApp Sandbox canvases, successful security QA and actual rendered vertical product-ad clip. It is a silent evidence montage, not a continuous screen recording. No live campaign messages were sent.
+[Watch the version 3 42-second GrowthOps walkthrough](docs/growthops-v3-walkthrough.mp4) — actual Vercel screenshots, approved-campaign simulation, published Gmail and WhatsApp Sandbox canvases, successful security QA and actual rendered vertical product-ad clip. It is a silent evidence montage, not a continuous screen recording. No live campaign messages were sent.
 
 [Watch the original 27-second walkthrough](docs/growthops-walkthrough.mp4) — actual deployed screenshots, the rendered product clip, and the original successful n8n execution. This is an evidence montage, not an interactive screen recording.
 
@@ -76,7 +76,7 @@ New secure Gmail and Twilio Sandbox n8n workers are deployed; 5 actual security 
 ![Successful n8n execution](docs/screenshots/n8n-success.jpg)
 
 ## Version 3 — outreach release (historical visual design)
-![GrowthOps current performance dashboard](docs/screenshots/v3-overview.jpg)
+![GrowthOps version 3 performance dashboard](docs/screenshots/v3-overview.jpg)
 
 ![Outreach Hub with all three channels](docs/screenshots/v3-outreach.jpg)
 
@@ -96,3 +96,11 @@ Portfolio: [LinkedIn draft](docs/LINKEDIN-POST.md) · [latest evidence](docs/TES
 
 ## Version 4 — Alpine glass design
 The live dashboard now uses an original atmospheric glass theme inspired by the user-selected Dribbble visual direction. The bar chart and spend-by-platform allocation reflect imported data, date range, client and selected currency. See [design rationale](docs/DESIGN.md).
+
+Actual live screenshots (30 December 2026):
+
+![Version 4 performance overview](docs/screenshots/v4-overview.jpg)
+
+![Version 4 outreach hub](docs/screenshots/v4-outreach.jpg)
+
+![Version 4 creative studio](docs/screenshots/v4-creative-studio.jpg)
