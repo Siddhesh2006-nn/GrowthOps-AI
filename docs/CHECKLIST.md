@@ -1,0 +1,20 @@
+# Delivery checklist
+- [x] Research relevant marketing and AI automation job listings
+- [x] Master blueprint, workflow boundaries and data model
+- [x] Separate zero-cost Supabase project (Mumbai)
+- [x] Owner-scoped schema and RLS migration
+- [x] Client-aware dashboard, demo and private workspace code
+- [x] CSV validation, upsert, currency isolation and performance alerts
+- [x] Version-aware creative approval workflow
+- [x] Lead qualification, reporting and activity history
+- [x] Browser-based video rendering code and local FFmpeg renderer
+- [x] 14 domain unit tests executed successfully
+- [x] Actual FFmpeg MP4 produced and verified
+- [x] Public GitHub repository created
+- [ ] Browser verification of hosted dashboard and cloud authentication
+- [ ] End-to-end cross-account RLS verification
+- [ ] Browser video capture/download verification
+- [ ] Live Vercel deployment
+- [ ] Real authorized ad account integration, scheduled ingestion and email digest
+- [ ] Team roles and private cloud media storage
+- [ ] Portfolio walkthrough video, actual workflow screenshots and LinkedIn publication after verification

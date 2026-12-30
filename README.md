@@ -1,2 +1,59 @@
-# GrowthOps-AI
-Multi-client marketing agency operations, campaign monitoring, creative approvals and product-ad video studio.
+# GrowthOps AI
+**Multi-client agency operations and UGC-style product creative studio.**
+
+GrowthOps brings campaign imports, exception monitoring, creative version approvals, lead qualification and reporting into one client-aware workspace. A real product-image-to-video renderer generates a vertical ad without a paid video service.
+
+## Start locally
+Requires Node.js 22+ (tested with 24). No npm dependencies.
+```bash
+npm test
+npm start
+```
+Open http://127.0.0.1:3000. A synthetic demo is available without signing in. To keep real agency data, create/verify your own account and sign in to the private Supabase workspace. Demo data and cloud data are separate. 
+
+## How to try the system
+1. **Clients:** add a client with reporting currency.
+2. **Campaigns:** import `examples/campaigns.csv` for an INR client. Re-import updates the matching client/date/platform/campaign. Invalid files do not partially apply.
+3. **Overview:** inspect currency-separated spend/revenue, alerts and pending reviews.
+4. **Creative Studio:** provide a client's product image, accurate benefit and CTA. Preview the script, generate a silent 9:16 clip and download it. Save the script as a draft.
+5. **Approvals:** submit the draft, approve the current version or request changes. An edited creative always returns to Draft.
+6. **Leads:** add a lead, score declared intent and budget readiness; update the status.
+7. **Reports:** filter by client and export CSV. 
+8. **Automation runs:** review workflow events; configure thresholds in Settings.
+
+## Actual video generation
+Browser rendering: Canvas + MediaRecorder (WebM or MP4 depending on browser). Keep tab in foreground during recording. Image stays in the browser; output is locally downloaded. The script is a deterministic template, not an LLM or synthetic human testimonial. No music or voice.
+Local H.264 MP4 alternative requires FFmpeg with drawtext and DejaVu fonts:
+```bash
+npm run render -- product.png output.mp4 'Product name' 'Verified benefit' 'Explore collection'
+```
+Verified 720 × 1280, 12.000 s H.264 output. [Synthetic sample](docs/sample-product-ad.mp4).
+
+## Architecture
+```mermaid
+flowchart TD
+  A[Campaign CSV] --> B[Validate and normalize]
+  B --> C[Idempotent campaign records]
+  C --> D[ROAS and CPL monitor]
+  D --> E[Alerts and reports]
+  F[Product photo + approved facts] --> G[Template script and real video]
+  G --> H[Versioned creative draft]
+  H --> I[Human approval]
+  J[Lead data] --> K[Deterministic lead score]
+  C --> L[Private Supabase workspace]
+  H --> L
+  K --> L
+```
+- `public/`: responsive ESM application and deterministic domain logic
+- `supabase/`: RLS workspace migration (private per authenticated owner)
+- `tools/`: local HTTP server and FFmpeg renderer
+- `tests/`: automated domain tests
+- `examples/`: synthetic campaign CSV
+- `docs/`: research, blueprint, checklist, evidence
+- `.github/workflows/`: CI test workflow
+- `vercel.json`: static Vercel build configuration
+
+## Evidence and boundaries
+14 local tests passed; local FFmpeg output verified with ffprobe. See [blueprint](docs/BLUEPRINT.md), [research](docs/RESEARCH.md), [checklist](docs/CHECKLIST.md), [test evidence](docs/TEST-EVIDENCE.md).
+Private cloud workspace uses verified email/password and owner-only RLS; app session is memory-only. The public browser demo uses localStorage and synthetic data. This is a single-agency-owner MVP, not a full team permissions system. For real client data, use private mode only.
+Live Meta/Google connections, unattended scheduled ingestion, email delivery, team invitations, durable video storage and paid avatar/LLM providers are not connected. No ad publishing or spend changes. Audit events are application history, not tamper-proof logs. 
