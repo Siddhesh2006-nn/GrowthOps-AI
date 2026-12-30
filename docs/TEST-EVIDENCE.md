@@ -44,3 +44,10 @@ Live production URL: https://growthops-ai-gules.vercel.app/
 - Actual Vercel desktop QA: uploaded a synthetic product image, filled the brief, selected Product demo style, generated the 4-scene editable storyboard, downloaded the 20-second private JSON job; decoded the exported JPEG with the Python worker. Public app explicitly reported no GPU worker, with generation disabled. No real model or customer photos uploaded.
 - Colab notebook loaded successfully in the connected Google account and displayed T4 as selected. Actual runtime allocation and model installation not yet verified.
 - Browser imported a 20-second vertical moving test fixture; the player accepted it, enabled download and labeled it user-imported (generation not verified). The test media was not saved as an ad.
+
+
+### Free-first GPU environment check
+- Allocated a real Tesla T4 (15.6 GB VRAM, 12.67 GB system RAM) in an interactive free Colab runtime. Original native requirements failed; alternate install initially failed because Kokoro 0.9.2+ excludes Python 3.13.
+- Replaced the voice runtime with Kokoro-ONNX. Actual pip install succeeded (exit 0), with Diffusers 0.39.0, Transformers 4.57.6, bitsandbytes 0.51.0 and Kokoro-ONNX 0.7.0. Fresh-process imports succeeded (exit 0). Gradio dependencies warned about hub version; Gradio is not used by this worker.
+- Loaded the original fictional tumbler reference fixture (no real person, no customer data). A single-shot real VACE test advanced to "Job validated", "Loading video model", and downloading checkpoint files. **Actual generated motion/video is not yet verified.** Do not present the prior still-image animation, synthetic compositor fixture, or generated input photo as proof of AI video inference.
+- The current notebook pins the tested packages, offers the fictional fixture or private product job, and transparently distinguishes a single-shot smoke test from a complete 20-second ad. The free notebook does not serve a production API.
