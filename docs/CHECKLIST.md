@@ -47,3 +47,6 @@
 - [ ] Verify genuine returned footage (provider queue completed with error on authenticated 5-second attempt)
 - [ ] Verify four-shot generation and final composed ad with uploaded voice
 - [ ] Authenticated live provider delivery, private media storage, team roles, ad account ingestion, and publication remain separately gated.
+
+- [x] Add separately consented Wan 2.2 Fast single-image fallback using documented API
+- [ ] Confirm a real provider output (VACE draft returned RuntimeError)

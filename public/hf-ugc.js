@@ -1,6 +1,12 @@
 // Fixed ZeroGPU provider. No paid API, no token storage, no automatic quota retries.
 export const HF_SPACE='https://linoyts-wan2-1-vace-fast.hf.space';
 export const HF_PAGE='https://huggingface.co/spaces/linoyts/wan2-1-VACE-fast';
+export const HF_FAST_SPACE='https://zerogpu-aoti-wan2-2-fp8da-aoti-faster.hf.space';
+export const HF_FAST_PAGE='https://huggingface.co/spaces/zerogpu-aoti/wan2-2-fp8da-aoti-faster';
+export const HF_PROVIDERS=Object.freeze({
+ vace:Object.freeze({origin:HF_SPACE,page:HF_PAGE,label:'Wan VACE',repo:'linoyts/wan2-1-VACE-fast'}),
+ fast:Object.freeze({origin:HF_FAST_SPACE,page:HF_FAST_PAGE,label:'Wan 2.2 Fast',repo:'zerogpu-aoti/wan2-2-fp8da-aoti-faster'})
+});
 const negative='still image, distorted product, altered packaging, extra fingers, deformed hands, blurry, watermark, text, fake endorsement';
 export function shotPrompt(job,i){
  const b=job.brief;if(!Number.isInteger(i)||i<0||i>3)throw Error('Invalid scene');
@@ -15,40 +21,52 @@ export function parseQueueLine(line){
  if(!line.startsWith('data:'))return null;
  try{return JSON.parse(line.slice(5).trim());}catch{return null;}
 }
-export function safeMediaFile(data){
+export function fastSceneArguments(job,i,file,{draft=false}={}){
+ if(job.scenes[i].refs.includes('model'))throw Error('Wan 2.2 Fast accepts one image only. Choose VACE for product and model scenes.');
+ return [file,shotPrompt(job,i),4,negative,draft?2:5,1,1,33901+i,false];
+}
+export async function portraitProduct(data){
+ // Fit the intact product reference onto a portrait input, rather than distorting or cutting it.
+ const image=await createImageBitmap(await (await fetch(data)).blob());
+ try{const c=document.createElement('canvas');c.width=480;c.height=832;const ctx=c.getContext('2d');ctx.fillStyle='#e5e3de';ctx.fillRect(0,0,480,832);const scale=Math.min(480/image.width,832/image.height),w=Math.round(image.width*scale),h=Math.round(image.height*scale);ctx.drawImage(image,(480-w)/2,(832-h)/2,w,h);return await new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('Could not prepare portrait image.')),'image/jpeg',.92));}finally{image.close();}
+}
+export function safeMediaFile(data,origin=HF_SPACE){
+ if(!Object.values(HF_PROVIDERS).some(p=>p.origin===origin))throw Error('Unapproved video provider.');
  const d=data?.video??data;
  let url;
- if(typeof d?.url==='string') url=new URL(d.url,HF_SPACE);
- else if(typeof d?.path==='string') url=new URL('/gradio_api/file='+encodeURIComponent(d.path),HF_SPACE);
+ if(typeof d?.url==='string') url=new URL(d.url,origin);
+ else if(typeof d?.path==='string') url=new URL('/gradio_api/file='+encodeURIComponent(d.path),origin);
  else throw Error('Space returned no downloadable video.');
- if(url.origin!==HF_SPACE||url.username||url.password||!/^\/gradio_api\/file=|^\/file=/.test(url.pathname))throw Error('Unexpected video location; download directly from the Space.');
+ if(url.origin!==origin||url.username||url.password||!/^\/gradio_api\/file=|^\/file=/.test(url.pathname))throw Error('Unexpected video location; download directly from the Space.');
  return url.href;
 }
 export function providerFailure(msg={}){
  const raw=[msg.output?.error,msg.error,msg.message].filter(x=>typeof x==='string').join(' ');
  if(/quota|gpu time|daily limit|exceeded.*limit/i.test(raw))return 'Free GPU quota is unavailable or insufficient for this scene. Wait for reset or try a 2-second draft.';
  if(/authentication|unauthorized|forbidden|token|log.?in|sign.?in/i.test(raw))return 'Hugging Face rejected authentication. Check the token and free account access.';
- if(/out of memory|cuda|oom|allocation/i.test(raw))return 'The provider reported a GPU memory or runtime error. Try a 2-second draft or render manually.';
+ if(/out of memory|cuda|oom|allocation|runtimeerror/i.test(raw))return 'The provider reported a GPU memory or runtime error. Try a 2-second draft or render manually.';
  if(msg.msg==='queue_full'||/queue.*full/i.test(raw))return 'The shared GPU queue is full. Try again later.';
  if(msg.msg==='server_stopped')return 'The hosted Space stopped during the request. Check its status.';
  const detail=raw.replace(/hf_[A-Za-z0-9_-]+/g,'[redacted]').replace(/Bearer\s+\S+/gi,'[redacted]').replace(/https?:\/\/\S+/g,'[link]').replace(/[\r\n\t]+/g,' ').slice(0,160).trim();
  return 'Space could not finish the request.'+(detail?' Provider: '+detail:' The provider returned no usable error detail.')+' No automatic retry.';
 }
 export function nextHostedScene(clips,sources,draft){
- return clips.findIndex((clip,i)=>!clip||(!draft&&sources[i]==='Wan VACE · draft'));
+ return clips.findIndex((clip,i)=>!clip||(!draft&&sources[i]?.endsWith(' · draft')));
 }
 export function compositionReady(clips,sources){
- return clips.length===4&&clips.every(Boolean)&&!sources.includes('Wan VACE · draft');
+ return clips.length===4&&clips.every(Boolean)&&!sources.some(s=>s?.endsWith(' · draft'));
 }
 const tokenHeader=t=>{if(!/^hf_[A-Za-z0-9_-]{10,}$/.test(t))throw Error('Enter a valid Hugging Face read-only token.');return {'X-HF-Authorization':'Bearer '+t};};
 async function readJson(r){if(!r.ok)throw Error('Hugging Face request failed ('+r.status+'). Check free quota, token and Space status.');return r.json();}
-export async function renderHostedShot(job,i,token,onStatus=()=>{}, {draft=false,fetcher=fetch,signal}={}){
- const headers=tokenHeader(token),api=HF_SPACE+'/gradio_api';
- const config=await readJson(await fetcher(HF_SPACE+'/config',{headers,signal,credentials:'omit',redirect:'error'}));
+export async function renderHostedShot(job,i,token,onStatus=()=>{}, {draft=false,fetcher=fetch,signal,provider='vace',prepareProduct=portraitProduct}={}){
+ if(!Object.hasOwn(HF_PROVIDERS,provider))throw Error('Unknown video provider.');
+ const origin=HF_PROVIDERS[provider].origin,headers=tokenHeader(token),api=origin+'/gradio_api';
+ if(provider==='fast'&&job.scenes[i].refs.includes('model'))throw Error('Wan 2.2 Fast accepts one image only. Choose VACE for product and model scenes.');
+ const config=await readJson(await fetcher(origin+'/config',{headers,signal,credentials:'omit',redirect:'error'}));
  const fn=config.dependencies?.find(d=>d.api_name==='generate_video');
  if(!fn||!Number.isInteger(fn.id))throw Error('Space API changed. Open the Space to render manually.');
  const batch=new FormData();for(const role of job.scenes[i].refs){
-  const file=await (await fetch(job.images[role])).blob();batch.append('files',file,role+'.jpg');
+  const file=provider==='fast'?await prepareProduct(job.images[role]):await (await fetch(job.images[role])).blob();batch.append('files',file,role+'.jpg');
  }
  onStatus('Uploading references to Hugging Face…');
  const paths=await readJson(await fetcher(api+'/upload',{method:'POST',headers,body:batch,signal,credentials:'omit',redirect:'error'}));
@@ -56,7 +74,7 @@ export async function renderHostedShot(job,i,token,onStatus=()=>{}, {draft=false
  const files=paths.map((path,k)=>({path,orig_name:job.scenes[i].refs[k]+'.jpg',meta:{_type:'gradio.FileData'}}));
  const session=crypto.randomUUID().replaceAll('-','');
  onStatus('Waiting for free GPU…');
- await readJson(await fetcher(api+'/queue/join',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({data:sceneArguments(job,i,files,{draft}),fn_index:fn.id,session_hash:session}),signal,credentials:'omit',redirect:'error'}));
+ await readJson(await fetcher(api+'/queue/join',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({data:provider==='fast'?fastSceneArguments(job,i,files[0],{draft}):sceneArguments(job,i,files,{draft}),fn_index:fn.id,session_hash:session}),signal,credentials:'omit',redirect:'error'}));
  const stream=await fetcher(api+'/queue/data?session_hash='+encodeURIComponent(session),{headers,signal,credentials:'omit',redirect:'error'});
  if(!stream.ok||!stream.body)throw Error('Could not connect to the GPU queue.');
  const reader=stream.body.getReader(),decoder=new TextDecoder();let buffer='',output=null;
@@ -68,7 +86,7 @@ export async function renderHostedShot(job,i,token,onStatus=()=>{}, {draft=false
  if(msg.msg==='process_completed'){output=msg.output?.data?.[0];break outer;}
  }} }finally{await reader.cancel().catch(()=>{});}
  if(!output)throw Error('The GPU queue ended without a video.');
- const media=safeMediaFile(output),response=await fetcher(media,{headers,signal,credentials:'omit',redirect:'error'});
+ const media=safeMediaFile(output,origin),response=await fetcher(media,{headers,signal,credentials:'omit',redirect:'error'});
  if(!response.ok)throw Error('Generated video could not be retrieved. Check the Space.');
  const blob=await response.blob();if(blob.size<1000||blob.size>80_000_000||!/^video\//.test(blob.type))throw Error('Provider returned an invalid video.');
  return blob;

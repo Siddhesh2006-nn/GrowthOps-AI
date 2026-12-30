@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {HF_SPACE,sceneArguments,shotPrompt,parseQueueLine,safeMediaFile,renderHostedShot,providerFailure,nextHostedScene,compositionReady} from '../public/hf-ugc.js';
+import {HF_SPACE,HF_FAST_SPACE,fastSceneArguments,sceneArguments,shotPrompt,parseQueueLine,safeMediaFile,renderHostedShot,providerFailure,nextHostedScene,compositionReady} from '../public/hf-ugc.js';
 const jpeg='data:image/jpeg;base64,'+Buffer.alloc(16).toString('base64');
 const job={brief:{product:'Olive tumbler',style:'Product demo'},images:{product:jpeg,model:jpeg},scenes:[{refs:['product','model']},{refs:['product','model']},{refs:['product']},{refs:['product']}]};
 test('Hugging Face reference mode preserves two reference roles and full portrait settings',()=>{const args=sceneArguments(job,0,[{path:'/tmp/product'},{path:'/tmp/model'}]);assert.equal(args[0].length,2);assert.equal(args[1],'Reference');assert.match(args[2],/authorized adult presenter/);assert.deepEqual(args.slice(3,5),[832,480]);assert.equal(args[6],5);assert.doesNotMatch(shotPrompt(job,2),/authorized adult presenter/);});
@@ -23,4 +23,15 @@ test('provider errors explain quota, auth and queue failures without leaking a b
  assert.match(providerFailure({msg:'queue_full'}),/queue is full/);
  assert.doesNotMatch(providerFailure({output:{error:'unexpected response hf_secret12345'}}),/hf_secret12345/);
  assert.match(providerFailure({msg:'process_completed',success:false}),/no usable error detail/);
+});
+
+test('Wan 2.2 Fast single-image API uses documented parameters and refuses dual references before upload',async()=>{
+ const file={path:'/tmp/product.jpg',meta:{_type:'gradio.FileData'}};
+ assert.throws(()=>fastSceneArguments(job,0,file),/one image only/);
+ const args=fastSceneArguments(job,2,file,{draft:true});assert.equal(args[0],file);assert.equal(args[2],4);assert.equal(args[4],2);
+ let called=0;await assert.rejects(renderHostedShot(job,0,'hf_mockToken12345',()=>{},{provider:'fast',fetcher:()=>{called++;}}),/one image only/);assert.equal(called,0);
+ const f=async(url,opts)=>{assert.ok(url.startsWith(HF_FAST_SPACE+'/'));assert.equal(opts.headers['X-HF-Authorization'],'Bearer hf_mockToken12345');if(url.endsWith('/config'))return Response.json({dependencies:[{id:3,api_name:'generate_video'}]});if(url.endsWith('/upload'))return Response.json(['/tmp/p.jpg']);if(url.endsWith('/queue/join')){const body=JSON.parse(opts.body);assert.equal(body.fn_index,3);assert.equal(body.data.length,9);assert.equal(body.data[0].path,'/tmp/p.jpg');return Response.json({event_id:'abc'});}if(url.includes('/queue/data?'))return new Response('data: '+JSON.stringify({msg:'process_completed',success:true,output:{data:[{video:{url:HF_FAST_SPACE+'/gradio_api/file=/tmp/ad.mp4'}}]}})+'\n');return new Response(new Uint8Array(2000),{headers:{'content-type':'video/mp4'}});};
+ const clip=await renderHostedShot(job,2,'hf_mockToken12345',()=>{},{provider:'fast',draft:true,fetcher:f,prepareProduct:async()=>new Blob(['sample'],{type:'image/jpeg'})});assert.equal(clip.size,2000);
+ assert.throws(()=>safeMediaFile({url:HF_SPACE+'/gradio_api/file=.mp4'},HF_FAST_SPACE));
+ assert.throws(()=>safeMediaFile({url:'https://evil.invalid/gradio_api/file=x'},'https://evil.invalid'));
 });
