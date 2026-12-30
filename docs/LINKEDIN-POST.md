@@ -10,7 +10,7 @@ What I built:
 - An Outreach Hub for opt-in Gmail campaigns, Twilio WhatsApp Sandbox tests and an Instagram comment-trigger setup brief for Manychat.
 - Secure Supabase owner controls and published n8n delivery workers that use short-lived one-time dispatch tickets.
 
-Proof of work: 54 JavaScript tests and 3 Python tests passed, five real n8n security assertions passed, and I verified an actual 19.76-second AI-rendered product ad from the deployed Studio. Zero real campaign messages were sent during QA. The follow-up release verified free local Kokoro AI narration with a 20-second narrated ad. Dual-reference generation remains in live QA. The core public demo is live; Gmail reauthorization, WhatsApp Sandbox device setup and Instagram partner connection are next steps before real delivery.
+Proof of work: 54 JavaScript tests and 3 Python tests passed, five real n8n security assertions passed, and I verified an actual 19.76-second AI-rendered product ad from the deployed Studio. A rollback-only Supabase RLS test verified database owner isolation. One authorized WhatsApp Sandbox QA message reached read status; no bulk campaign messages were sent. The follow-up release verified free local Kokoro AI narration with a 20-second narrated ad. Dual-reference generation is implemented with a human-reviewed combined-image path, but the hosted GPU runtime rejected the live reference tests. The core public demo is live; Gmail reauthorization, approved-template gateway setup and Instagram partner connection are next steps before live campaign delivery.
 
 Live demo: https://growthops-ai-gules.vercel.app/
 GitHub (full source, blueprint, workflows, screenshots, test evidence): https://github.com/Siddhesh2006-nn/GrowthOps-AI

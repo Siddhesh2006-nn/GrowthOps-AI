@@ -8,7 +8,7 @@
 - [x] Version-aware creative approval workflow
 - [x] Lead qualification, reporting and activity history
 - [x] Browser-based video rendering code and local FFmpeg renderer
-- [x] 47 Node tests and 3 Python tests executed successfully
+- [x] 54 Node tests and 3 Python tests executed successfully
 - [x] Actual FFmpeg MP4 produced and verified
 - [x] Public GitHub repository created
 - [x] Hosted dashboard smoke test (demo mode)
@@ -30,9 +30,9 @@
 - [x] Instagram/Manychat partner setup brief
 - [x] Original current n8n screenshots and portfolio draft
 - [ ] Reconnect Gmail OAuth and configure matching verified owner sender
-- [ ] Configure joined Twilio Sandbox device and approved template; verify one test
+- [ ] Configure the verified joined Twilio Sandbox device and approved template in the app gateway
 - [ ] Connect eligible professional Instagram profile through Manychat
-- [ ] Real provider delivery and authenticated cross-account isolation tests
+- [ ] Verify Gmail delivery and authenticated browser account flow; database isolation passed
 - [ ] Publish LinkedIn post after owner confirms readiness
 
 - [x] Alpine glass theme, original landscape asset, currency-aware chart and allocation tests
@@ -47,7 +47,7 @@
 - [x] Verify genuine returned footage using Wan 2.2 Fast product-only mode (draft + four final clips)
 - [x] Verify four-shot generation, 720×1280 captioned final MP4 and demo approval-queue save
 - [x] Verify final composed ad with synthesized voice (local Kokoro generated a 20-second WAV; narrated browser export succeeded)
-- [ ] Authenticated live provider delivery, private media storage, team roles, ad account ingestion, and publication remain separately gated.
+- [ ] Private media storage, team roles, live ad account ingestion, and publication remain separately gated.
 
 - [x] Add separately consented Wan 2.2 Fast single-image fallback using documented API
 - [x] Confirm a real Wan 2.2 Fast provider output and publish original clips
@@ -59,3 +59,6 @@
 - [x] Actual local speech inference and final narrated ad live QA
 - [ ] Actual Qwen two-reference GPU inference and model fidelity QA
 - [x] Live rollback-only owner-isolation SQL QA passed; synthetic identities/records removed by subtransaction rollback
+
+- [x] Actual Twilio one-time Sandbox owner delivery checked to read status (one message, no bulk campaign)
+- [ ] Qwen Fast combined-reference runtime failed; verify model fidelity when free GPU capacity permits or use authorized imported reference

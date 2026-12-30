@@ -42,6 +42,8 @@ The configured n8n workers use the user's existing credentials; import exports f
 - Real n8n [secure outreach QA](https://siddhesh.n8ns.host/workflow/emEXxOu4llXTvC7e), execution 42403: 5 assertions passed. Gateway responded 200, anonymous owner controls and invalid ticket responded 403, both actual published webhooks rejected the fake ticket with HTTP 500 (n8n intentionally stops on the upstream 403). No provider action was reached; no messages were sent.
 - Read-only provider check 42387: Twilio returned HTTP 200; Gmail OAuth failed. Neither was used to send a message. The health workflow was subsequently modified to avoid full account objects and no longer retain execution payloads.
 - Prior QA 42251 remains evidence for campaign monitoring.
+- 31 December: one owner-authorized WhatsApp Sandbox delivery test reached read status (executions 43882, 43884, 43886); manually tested only, no bulk campaign. The separate send node was disabled. A 201 response without a parsed message ID must remain uncertain in the gateway; never blind-retry. Approved template Content SID and owner configuration still required.
+- Gmail test execution 43864 returned invalid OAuth before sending. Reconnect the existing credential and validate exact sender before re-enabling the one-time test.
 
 ## Provider documentation
 - [Google Gmail API send](https://developers.google.com/workspace/gmail/api/guides/sending)
