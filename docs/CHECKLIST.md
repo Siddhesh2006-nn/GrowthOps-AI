@@ -29,10 +29,11 @@
 - [x] Actual security execution: five assertions passed; zero messages sent
 - [x] Instagram/Manychat partner setup brief
 - [x] Original current n8n screenshots and portfolio draft
-- [ ] Reconnect Gmail OAuth and configure matching verified owner sender
+- [x] Reconnect existing Gmail OAuth and independently verify one owner inbox delivery
+- [ ] Register and verify private owner account; configure matching verified Gmail sender
 - [ ] Configure the verified joined Twilio Sandbox device and approved template in the app gateway
 - [ ] Connect eligible professional Instagram profile through Manychat
-- [ ] Verify Gmail delivery and authenticated browser account flow; database isolation passed
+- [ ] Verify authenticated browser account flow; database isolation and Gmail inbox delivery passed
 - [ ] Publish LinkedIn post after owner confirms readiness
 
 - [x] Alpine glass theme, original landscape asset, currency-aware chart and allocation tests

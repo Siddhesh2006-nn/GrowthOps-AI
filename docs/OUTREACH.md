@@ -2,7 +2,7 @@
 
 ## What is implemented
 - Client-scoped campaign drafts, approval, CSV consent validation, duplicate removal, preview, dry run, suppression, and real-delivery history.
-- Gmail: one-to-one personalized MIME email, sender identity, business address and per-recipient opt-out links, plus RFC 8058 one-click header. An approved batch is at most five contacts; only a verified configured owner can confirm a send. Gmail credential reauthorization is required on this deployment.
+- Gmail: one-to-one personalized MIME email, sender identity, business address and per-recipient opt-out links, plus RFC 8058 one-click header. An approved batch is at most five contacts; only a verified configured owner can confirm a send. Gmail credential reauthorization succeeded; the private owner account and explicit gateway configuration are still required.
 - Twilio: authenticated n8n worker using the approved existing Twilio credential. The Sandbox is **testing only**: up to three specifically allowlisted joined devices, one test per click, at least three seconds between reservations. Only supported pre-approved test template families, with configured Content SID and variables. No production marketing blast.
 - Instagram: Manychat comment keyword → private reply brief. This is an operator-assisted integration: connect an eligible professional account in Manychat, create and publish the native automation. User interaction opens the permitted messaging window. No scraped lists, password sharing, or verification bypass.
 
@@ -43,7 +43,7 @@ The configured n8n workers use the user's existing credentials; import exports f
 - Read-only provider check 42387: Twilio returned HTTP 200; Gmail OAuth failed. Neither was used to send a message. The health workflow was subsequently modified to avoid full account objects and no longer retain execution payloads.
 - Prior QA 42251 remains evidence for campaign monitoring.
 - 31 December: one owner-authorized WhatsApp Sandbox delivery test reached read status (executions 43882, 43884, 43886); manually tested only, no bulk campaign. The separate send node was disabled. A 201 response without a parsed message ID must remain uncertain in the gateway; never blind-retry. Approved template Content SID and owner configuration still required.
-- Gmail test execution 43864 returned invalid OAuth before sending. Reconnect the existing credential and validate exact sender before re-enabling the one-time test.
+- Gmail test execution 43864 returned invalid OAuth before delivery; after owner reauthorization, execution 43897 succeeded and an independent inbox search confirmed the exact message. The one-time test send node was disabled; the gateway remains off until the owner verifies their account and configures the matching sender.
 
 ## Provider documentation
 - [Google Gmail API send](https://developers.google.com/workspace/gmail/api/guides/sending)
