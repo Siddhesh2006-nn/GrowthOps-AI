@@ -81,6 +81,45 @@ def wan_command(wan, model, refs, destination, p, seed):
             "--prompt", p, "--frame_num", "81", "--offload_model", "True", "--t5_cpu",
             "--base_seed", str(seed), "--save_file", str(destination)]
 
+# Draft is explicit; native 480p/81 frames remains the default for full-quality jobs.
+PROFILES = {"full": (832, 480, 81, 16, 30), "draft": (576, 320, 49, 10, 18)}
+
+def diffusers_pipeline():
+    import torch
+    from diffusers import WanVACEPipeline, AutoencoderKLWan
+    from diffusers.quantizers import PipelineQuantizationConfig
+    model_id = "Wan-AI/Wan2.1-VACE-1.3B-diffusers"
+    # T4 supports fp16, not native bf16. Keep the VAE in float32 for numerical stability.
+    vae = AutoencoderKLWan.from_pretrained(model_id, subfolder="vae", torch_dtype=torch.float32)
+    quant = PipelineQuantizationConfig(
+        quant_backend="bitsandbytes_4bit",
+        quant_kwargs={"load_in_4bit": True, "bnb_4bit_quant_type": "nf4",
+                      "bnb_4bit_compute_dtype": torch.float16},
+        components_to_quantize=["text_encoder"],
+    )
+    pipe = WanVACEPipeline.from_pretrained(
+        model_id, vae=vae, torch_dtype=torch.float16,
+        quantization_config=quant, device_map="cuda",
+    )
+    pipe.vae.enable_tiling()
+    return pipe
+
+def diffusers_shot(pipe, refs, destination, p, seed, profile):
+    import torch
+    from PIL import Image
+    from diffusers.utils import export_to_video
+    h, w, frames, fps, steps = PROFILES[profile]
+    images = []
+    for ref in refs:
+        with Image.open(ref) as img:
+            images.append(img.convert("RGB"))
+    with torch.inference_mode():
+        video = pipe(prompt=p, reference_images=images, height=h, width=w,
+                     num_frames=frames, num_inference_steps=steps,
+                     guidance_scale=5.0,
+                     generator=torch.Generator(device="cpu").manual_seed(seed)).frames[0]
+    export_to_video(video, str(destination), fps=fps)
+
 def synthesize(lines, directory):
     from kokoro import KPipeline
     import numpy as np
@@ -141,13 +180,17 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("job", type=Path)
     p.add_argument("output", type=Path)
-    p.add_argument("--wan-dir", required=True, type=Path)
-    p.add_argument("--model-dir", required=True, type=Path)
+    p.add_argument("--backend", choices=["native", "diffusers"], default="native")
+    p.add_argument("--profile", choices=list(PROFILES), default="full")
+    p.add_argument("--wan-dir", type=Path)
+    p.add_argument("--model-dir", type=Path)
+    p.add_argument("--smoke", action="store_true", help="Generate only one moving shot; not a completed ad")
     args = p.parse_args()
-    wan, model, output = args.wan_dir.resolve(), args.model_dir.resolve(), args.output.resolve()
+    wan, model = (args.wan_dir.resolve() if args.wan_dir else None), (args.model_dir.resolve() if args.model_dir else None)
+    output = args.output.resolve()
     if output.suffix.lower() != ".mp4":
         raise ValueError("Output must be MP4")
-    if not (wan / "generate.py").is_file() or not model.is_dir():
+    if args.backend == "native" and (not wan or not model or not (wan / "generate.py").is_file() or not model.is_dir()):
         raise ValueError("Install Wan2.1 and download the VACE 1.3B checkpoint first")
     if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
         raise RuntimeError("FFmpeg and ffprobe are required")
@@ -159,19 +202,29 @@ def main():
         work = Path(tmp)
         b, photos, lines = load_job(args.job.resolve(), work)
         print("PROGRESS:0:Job validated",flush=True)
-        voices = synthesize(lines, work)
-        print("PROGRESS:10:Voiceover generated",flush=True)
+        if args.profile != "full" and args.backend != "diffusers":
+            raise ValueError("Draft profile requires Diffusers")
+        voices = [] if args.smoke else synthesize(lines, work)
+        print("PROGRESS:10:Loading video model",flush=True)
+        pipe = diffusers_pipeline() if args.backend == "diffusers" else None
         shots = []
-        for i in range(4):
+        for i in range(1 if args.smoke else 4):
             dst = work / f"shot{i}.mp4"
             refs = [photos["product"]]
             if "model" in photos and i < 2:
                 refs.append(photos["model"])
-            run(wan_command(wan, model, refs, dst, prompt(b,i,"model" in photos), 33901+i), cwd=wan)
+            if pipe is not None:
+                diffusers_shot(pipe, refs, dst, prompt(b,i,"model" in photos), 33901+i, args.profile)
+            else:
+                run(wan_command(wan, model, refs, dst, prompt(b,i,"model" in photos), 33901+i), cwd=wan)
             if not dst.is_file():
                 raise RuntimeError(f"Wan did not write shot {i+1}")
             shots.append(dst)
             print(f"PROGRESS:{25+15*i}:Generated scene {i+1} of 4",flush=True)
+        if args.smoke:
+            shutil.copyfile(shots[0], output)
+            print("SMOKE: Single motion shot; not a final UGC ad", flush=True)
+            return
         finish(shots, voices, lines, output, work)
         print("PROGRESS:100:MP4 ready for human review",flush=True)
 

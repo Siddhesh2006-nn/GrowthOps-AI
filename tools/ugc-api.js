@@ -6,7 +6,7 @@ import {join,resolve} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {validateJob} from '../public/ugc.js';
 const jobs=new Map();let reserving=false;
-const config=()=>Boolean(process.env.UGC_WAN_DIR&&process.env.UGC_MODEL_DIR);
+const config=()=>process.env.UGC_BACKEND==="diffusers"||Boolean(process.env.UGC_WAN_DIR&&process.env.UGC_MODEL_DIR);
 const json=(res,status,value)=>res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}).end(JSON.stringify(value));
 async function readBody(req){let length=0,chunks=[];for await(const c of req){length+=c.length;if(length>29_000_000)throw Error('Job too large');chunks.push(c);}return JSON.parse(Buffer.concat(chunks).toString('utf8'));}
 async function clean(j){jobs.delete(j.id);await rm(j.dir,{recursive:true,force:true});}
@@ -29,7 +29,8 @@ export async function ugcApi(req,res,url){
    const source=join(dir,'input.json'),output=join(dir,'result.mp4');j.output=output;
    try{
     await writeFile(source,JSON.stringify(payload),{mode:0o600});
-    const child=spawn(process.env.UGC_PYTHON||'python3',[resolve('ugc/render.py'),source,output,'--wan-dir',resolve(process.env.UGC_WAN_DIR),'--model-dir',resolve(process.env.UGC_MODEL_DIR)],{stdio:['ignore','pipe','pipe'],windowsHide:true});
+    const backend=process.env.UGC_BACKEND==='diffusers'?['--backend','diffusers','--profile',process.env.UGC_PROFILE||'full']:['--wan-dir',resolve(process.env.UGC_WAN_DIR),'--model-dir',resolve(process.env.UGC_MODEL_DIR)];
+    const child=spawn(process.env.UGC_PYTHON||'python3',[resolve('ugc/render.py'),source,output,...backend],{stdio:['ignore','pipe','pipe'],windowsHide:true});
     let buf='',errTail='';
     child.stdout.on('data',c=>{buf+=c;let nl;while((nl=buf.indexOf('\n'))>=0){const line=buf.slice(0,nl);buf=buf.slice(nl+1);const m=/^PROGRESS:(\d+):(.+)$/.exec(line);if(m){j.progress=Math.min(99,+m[1]);j.message=m[2];}}if(buf.length>4096)buf=buf.slice(-4096);});
     child.stderr.on('data',c=>{errTail=(errTail+c).slice(-2000);});
