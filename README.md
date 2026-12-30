@@ -3,6 +3,8 @@
 
 GrowthOps brings campaign imports, exception monitoring, creative version approvals, lead qualification and reporting into one client-aware workspace. A real product-image-to-video renderer generates a vertical ad without a paid video service.
 
+**Live demo:** https://growthops-ai-gules.vercel.app/ (synthetic demo mode).
+
 ## Start locally
 Requires Node.js 22+ (tested with 24). No npm dependencies.
 ```bash
@@ -54,6 +56,6 @@ flowchart TD
 - `vercel.json`: static Vercel build configuration
 
 ## Evidence and boundaries
-14 local tests passed; local FFmpeg output verified with ffprobe. See [blueprint](docs/BLUEPRINT.md), [research](docs/RESEARCH.md), [checklist](docs/CHECKLIST.md), [test evidence](docs/TEST-EVIDENCE.md).
+14 local tests passed; local FFmpeg output verified with ffprobe. Live browser checks passed for client creation, CSV import, video generation/download, saving draft, review and approval. An independent 5-node [n8n QA workflow](workflows/README.md) passed execution 42251. See [blueprint](docs/BLUEPRINT.md), [research](docs/RESEARCH.md), [checklist](docs/CHECKLIST.md), [test evidence](docs/TEST-EVIDENCE.md).
 Private cloud workspace uses verified email/password and owner-only RLS; app session is memory-only. The public browser demo uses localStorage and synthetic data. This is a single-agency-owner MVP, not a full team permissions system. For real client data, use private mode only.
 Live Meta/Google connections, unattended scheduled ingestion, email delivery, team invitations, durable video storage and paid avatar/LLM providers are not connected. No ad publishing or spend changes. Audit events are application history, not tamper-proof logs. 

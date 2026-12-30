@@ -11,10 +11,12 @@
 - [x] 14 domain unit tests executed successfully
 - [x] Actual FFmpeg MP4 produced and verified
 - [x] Public GitHub repository created
-- [ ] Browser verification of hosted dashboard and cloud authentication
+- [x] Hosted dashboard smoke test (demo mode)
+- [ ] Cloud authentication end-to-end test
 - [ ] End-to-end cross-account RLS verification
-- [ ] Browser video capture/download verification
-- [ ] Live Vercel deployment
+- [x] Browser video capture/download verification
+- [x] Live Vercel deployment
+- [x] Manual synthetic n8n workflow created and executed successfully
 - [ ] Real authorized ad account integration, scheduled ingestion and email digest
 - [ ] Team roles and private cloud media storage
 - [ ] Portfolio walkthrough video, actual workflow screenshots and LinkedIn publication after verification

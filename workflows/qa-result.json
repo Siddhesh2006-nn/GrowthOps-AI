@@ -1,0 +1,38 @@
+{
+  "executionId": "42251",
+  "workflowId": "FGfeameC1dD7Ez5j",
+  "status": "success",
+  "output": {
+    "mode": "synthetic QA",
+    "status": "passed",
+    "campaigns": [
+      {
+        "client": "Demo A",
+        "currency": "INR",
+        "campaign": "Launch",
+        "spendMinor": 250000,
+        "revenueMinor": 650000,
+        "leads": 26,
+        "roas": 2.6,
+        "cpl": 9615.384615384615,
+        "alerts": []
+      },
+      {
+        "client": "Demo B",
+        "currency": "USD",
+        "campaign": "Brand",
+        "spendMinor": 10000,
+        "revenueMinor": 0,
+        "leads": 0,
+        "roas": 0,
+        "cpl": null,
+        "alerts": [
+          "ROAS below target",
+          "Spend without leads"
+        ]
+      }
+    ],
+    "alertCount": 2,
+    "delivery": "none; draft only"
+  }
+}
