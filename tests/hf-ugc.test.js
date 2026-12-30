@@ -39,7 +39,7 @@ test('Wan 2.2 Fast single-image API uses documented parameters and refuses dual 
 test('combined reference uses a fixed Qwen endpoint, disables prompt rewriting and never sends to unrelated domains',async()=>{
  const {HF_EDIT_SPACE,compositeArguments,renderCombinedReference}=await import('../public/hf-ugc.js');
  const j={...job,brief:{...job.brief,consent:true}};
- assert.equal(compositeArguments(j,[{},{}]).at(-1),false);assert.throws(()=>compositeArguments(job,[{},{}]),/likeness consent/);
+ assert.deepEqual(compositeArguments(j,[{},{}]).slice(4),[1,4,832,480,false]);assert.throws(()=>compositeArguments(job,[{},{}]),/likeness consent/);
  const calls=[];
  const f=async(url,opts)=>{calls.push(url);assert.ok(url.startsWith(HF_EDIT_SPACE+'/'));assert.equal(opts.headers['X-HF-Authorization'],'Bearer hf_mockToken12345');
  if(url.endsWith('/config'))return Response.json({dependencies:[{id:3,api_name:'infer',inputs:Array(9).fill(1)}]});

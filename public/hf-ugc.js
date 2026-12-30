@@ -2,8 +2,8 @@
 export const HF_SPACE='https://linoyts-wan2-1-vace-fast.hf.space';
 export const HF_PAGE='https://huggingface.co/spaces/linoyts/wan2-1-VACE-fast';
 export const HF_FAST_SPACE='https://zerogpu-aoti-wan2-2-fp8da-aoti-faster.hf.space';
-export const HF_EDIT_SPACE='https://qwen-qwen-image-edit-2509.hf.space';
-export const HF_EDIT_PAGE='https://huggingface.co/spaces/Qwen/Qwen-Image-Edit-2509';
+export const HF_EDIT_SPACE='https://linoyts-qwen-image-edit-2511-fast.hf.space';
+export const HF_EDIT_PAGE='https://huggingface.co/spaces/linoyts/Qwen-Image-Edit-2511-Fast';
 export const HF_FAST_PAGE='https://huggingface.co/spaces/zerogpu-aoti/wan2-2-fp8da-aoti-faster';
 export const HF_PROVIDERS=Object.freeze({
  vace:Object.freeze({origin:HF_SPACE,page:HF_PAGE,label:'Wan VACE',repo:'linoyts/wan2-1-VACE-fast'}),
@@ -44,7 +44,7 @@ export function safeMediaFile(data,origin=HF_SPACE){
 }
 export function providerFailure(msg={}){
  const raw=[msg.output?.error,msg.error,msg.message].filter(x=>typeof x==='string').join(' ');
- if(/quota|gpu time|daily limit|exceeded.*limit/i.test(raw))return 'Free GPU quota is unavailable or insufficient for this scene. Wait for reset or try a 2-second draft.';
+ if(/quota|gpu time|daily limit|exceeded.*limit|requested GPU duration.*maximum/i.test(raw))return 'Free GPU quota is unavailable or insufficient for this scene. Wait for reset or try a 2-second draft.';
  if(/authentication|unauthorized|forbidden|token|log.?in|sign.?in/i.test(raw))return 'Hugging Face rejected authentication. Check the token and free account access.';
  if(/out of memory|cuda|oom|allocation|runtimeerror/i.test(raw))return 'The provider reported a GPU memory or runtime error. Try a 2-second draft or render manually.';
  if(msg.msg==='queue_full'||/queue.*full/i.test(raw))return 'The shared GPU queue is full. Try again later.';
@@ -125,9 +125,9 @@ export function compositePrompt(job){
 }
 export function compositeArguments(job,files){
  if(files.length!==2)throw Error('Two reference images required.');
- // Official Qwen Image Edit Space infer() takes a gallery, prompt, seed, randomize, guidance, steps, height, width, and rewrite_prompt.
+ // HF Staff Qwen Image Edit 2511 Fast Lightning Space infer() takes a gallery, prompt, seed, randomize, guidance, steps, height, width, and rewrite_prompt.
  // Disable rewrite_prompt: its optional external text/image rewriting service is not used.
- return [files.map(image=>({image,caption:null})),compositePrompt(job),33901,false,4,20,1024,576,false];
+ return [files.map(image=>({image,caption:null})),compositePrompt(job),33901,false,1,4,832,480,false];
 }
 export async function renderCombinedReference(job,token,onStatus=()=>{},{fetcher=fetch,signal}={}){
  compositePrompt(job);const origin=HF_EDIT_SPACE,api=origin+'/gradio_api',headers=tokenHeader(token);
