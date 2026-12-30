@@ -42,6 +42,8 @@
 - [x] Token scoped to current tab; explicit photo transfer consent; fixed hosted destination
 - [x] Per-scene generation/queue status, clip import and download, captioned browser assembly with optional voice track
 - [x] Mocked adapter tests and anonymous live Space QA
-- [ ] Authenticate free Hugging Face account and verify genuine returned footage
+- [x] Authenticate free Hugging Face account, create minimal public-repo token, and reach provider queue with synthetic product
+- [x] Add low-compute draft mode, example product, sanitized provider errors, and consent reset
+- [ ] Verify genuine returned footage (provider queue completed with error on authenticated 5-second attempt)
 - [ ] Verify four-shot generation and final composed ad with uploaded voice
 - [ ] Authenticated live provider delivery, private media storage, team roles, ad account ingestion, and publication remain separately gated.

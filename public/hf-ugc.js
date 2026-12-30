@@ -24,6 +24,22 @@ export function safeMediaFile(data){
  if(url.origin!==HF_SPACE||url.username||url.password||!/^\/gradio_api\/file=|^\/file=/.test(url.pathname))throw Error('Unexpected video location; download directly from the Space.');
  return url.href;
 }
+export function providerFailure(msg={}){
+ const raw=[msg.output?.error,msg.error,msg.message].filter(x=>typeof x==='string').join(' ');
+ if(/quota|gpu time|daily limit|exceeded.*limit/i.test(raw))return 'Free GPU quota is unavailable or insufficient for this scene. Wait for reset or try a 2-second draft.';
+ if(/authentication|unauthorized|forbidden|token|log.?in|sign.?in/i.test(raw))return 'Hugging Face rejected authentication. Check the token and free account access.';
+ if(/out of memory|cuda|oom|allocation/i.test(raw))return 'The provider reported a GPU memory or runtime error. Try a 2-second draft or render manually.';
+ if(msg.msg==='queue_full'||/queue.*full/i.test(raw))return 'The shared GPU queue is full. Try again later.';
+ if(msg.msg==='server_stopped')return 'The hosted Space stopped during the request. Check its status.';
+ const detail=raw.replace(/hf_[A-Za-z0-9_-]+/g,'[redacted]').replace(/Bearer\s+\S+/gi,'[redacted]').replace(/https?:\/\/\S+/g,'[link]').replace(/[\r\n\t]+/g,' ').slice(0,160).trim();
+ return 'Space could not finish the request.'+(detail?' Provider: '+detail:' The provider returned no usable error detail.')+' No automatic retry.';
+}
+export function nextHostedScene(clips,sources,draft){
+ return clips.findIndex((clip,i)=>!clip||(!draft&&sources[i]==='Wan VACE · draft'));
+}
+export function compositionReady(clips,sources){
+ return clips.length===4&&clips.every(Boolean)&&!sources.includes('Wan VACE · draft');
+}
 const tokenHeader=t=>{if(!/^hf_[A-Za-z0-9_-]{10,}$/.test(t))throw Error('Enter a valid Hugging Face read-only token.');return {'X-HF-Authorization':'Bearer '+t};};
 async function readJson(r){if(!r.ok)throw Error('Hugging Face request failed ('+r.status+'). Check free quota, token and Space status.');return r.json();}
 export async function renderHostedShot(job,i,token,onStatus=()=>{}, {draft=false,fetcher=fetch,signal}={}){
@@ -48,7 +64,7 @@ export async function renderHostedShot(job,i,token,onStatus=()=>{}, {draft=false
  for(let at;(at=buffer.indexOf('\n'))>=0;){const line=buffer.slice(0,at);buffer=buffer.slice(at+1);const msg=parseQueueLine(line);if(!msg)continue;
  if(msg.msg==='estimation')onStatus('Queued · position '+(Number.isInteger(msg.rank)?msg.rank+1:'pending'));
  if(msg.msg==='process_starts'||msg.msg==='progress')onStatus('AI model rendering motion…');
- if(msg.msg==='unexpected_error'||msg.msg==='queue_full'||msg.msg==='server_stopped'||msg.success===false)throw Error('Space could not finish the request. Check quota, sign-in and provider status. No automatic retry.');
+ if(msg.msg==='unexpected_error'||msg.msg==='queue_full'||msg.msg==='server_stopped'||msg.success===false)throw Error(providerFailure(msg));
  if(msg.msg==='process_completed'){output=msg.output?.data?.[0];break outer;}
  }} }finally{await reader.cancel().catch(()=>{});}
  if(!output)throw Error('The GPU queue ended without a video.');
