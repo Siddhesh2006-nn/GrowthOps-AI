@@ -54,3 +54,30 @@ Live production URL: https://growthops-ai-gules.vercel.app/
 
 ## Hosted Hugging Face release
 Verified the running VACE 14B Space UI and uploaded an original fictional tumbler photograph. Submitted a low-resolution, 2-second anonymous motion test; it displayed Error and no video. The Space publishes a token-authenticated queue contract; an authenticated test remains pending. Four new mock tests verify the client protocol and failure safety. No paid inference, external production sender, or actual video output is claimed.
+
+
+## Authenticated hosted motion inference — 30 December 2026
+**PASS: real product-only motion generation and end-to-end browser export; partial for dual-reference and voice.** The earlier anonymous and VACE failures above are historical. Model: Wan 2.2 Fast via the free shared Hugging Face Space; token scope restricted to public repositories, entered only in the Studio session. No paid provider was configured. All inputs are fictional demo assets. Four final scenes used separately consented product-only generation; the first shows a genuine moving hand picking up/rotating the product. The actual returned clips, not simulated images, were downloaded directly from the Studio.
+ 
+| Evidence | Codec / resolution | Duration |
+|---|---|---:|
+| [Draft](evidence/wan22-draft-authenticated.mp4) | H.264, 480 × 832 | 2.0625 s |
+| [Hook](evidence/wan22-final-hook-authenticated.mp4) | H.264, 480 × 832 | 5.0625 s |
+| [Demonstration](evidence/wan22-final-demonstration.mp4) | H.264, 480 × 832 | 5.0625 s |
+| [Benefit](evidence/wan22-final-benefit.mp4) | H.264, 480 × 832 | 5.0625 s |
+| [CTA](evidence/wan22-final-cta.mp4) | H.264, 480 × 832 | 5.0625 s |
+| [Browser-exported final ad](evidence/growthops-real-ugc-demo.mp4) | VP9 in MP4, 720 × 1280, silent | 19.759767 s |
+
+The final ad includes timed captions and AI-generated disclosure. Download and media metadata verified via FFprobe; the UI displayed "Ad ready" and enabled download. Saved brief for approval in the demo workspace, not a real client workspace. [Actual Vercel screenshot](screenshots/growthops-real-ugc-result.jpg). No output footage or personal data sent to an external ad platform. No outreach delivery triggered.
+ 
+- Node: 47/47 passed. Python: 3/3 passed. The local FFmpeg fixture verifies separate native compositor functionality, not hosted inference.
+- VACE two-image attempted, provider RuntimeError; no successful two-reference footage.
+- Kokoro public UI generated 18.125s of narration, but browser download failed. The final ad is captions-only; no audio claim. A user-imported voice track remains supported.
+- Free GPU queue availability varies; no guaranteed free throughput or production SLA.
+- SHA256 for the unmodified downloaded files:
+  - `growthops-real-ugc-demo.mp4`: `7ef555754a4e8f5311ca7ce67e6a172ffff3983de97e7ef4a81db20a14357e9f`
+  - `wan22-draft-authenticated.mp4`: `4896cfcc368547425260f1a8ff2d1dd3d3f34e48e93ea306020e568115172887`
+  - `wan22-final-benefit.mp4`: `8800efc37f286b16f91d744c2be380dbb25fc8dbc5aa567ff923ea075bb565df`
+  - `wan22-final-cta.mp4`: `fed63e7d7038c629cdb2ece02f756760c7290708563fb5929b946a79c11dafc1`
+  - `wan22-final-demonstration.mp4`: `80eb74cb6effb8ffff342d495fdd6f75b2d9da5f986da2783da57fce2c5474c3`
+  - `wan22-final-hook-authenticated.mp4`: `d8869fc525b61369019a461ea5ff51a72df2024fd3e17b52a20d68f65daef420`

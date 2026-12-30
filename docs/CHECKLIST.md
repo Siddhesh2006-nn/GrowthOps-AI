@@ -8,7 +8,7 @@
 - [x] Version-aware creative approval workflow
 - [x] Lead qualification, reporting and activity history
 - [x] Browser-based video rendering code and local FFmpeg renderer
-- [x] 34 automated tests executed successfully
+- [x] 47 Node tests and 3 Python tests executed successfully
 - [x] Actual FFmpeg MP4 produced and verified
 - [x] Public GitHub repository created
 - [x] Hosted dashboard smoke test (demo mode)
@@ -44,9 +44,11 @@
 - [x] Mocked adapter tests and anonymous live Space QA
 - [x] Authenticate free Hugging Face account, create minimal public-repo token, and reach provider queue with synthetic product
 - [x] Add low-compute draft mode, example product, sanitized provider errors, and consent reset
-- [ ] Verify genuine returned footage (provider queue completed with error on authenticated 5-second attempt)
-- [ ] Verify four-shot generation and final composed ad with uploaded voice
+- [x] Verify genuine returned footage using Wan 2.2 Fast product-only mode (draft + four final clips)
+- [x] Verify four-shot generation, 720×1280 captioned final MP4 and demo approval-queue save
+- [ ] Verify final composed ad with uploaded or synthesized voice (Kokoro generated audio, but browser export failed)
 - [ ] Authenticated live provider delivery, private media storage, team roles, ad account ingestion, and publication remain separately gated.
 
 - [x] Add separately consented Wan 2.2 Fast single-image fallback using documented API
-- [ ] Confirm a real provider output (VACE draft returned RuntimeError)
+- [x] Confirm a real Wan 2.2 Fast provider output and publish original clips
+- [ ] Verify two-reference VACE output (provider returned RuntimeError)

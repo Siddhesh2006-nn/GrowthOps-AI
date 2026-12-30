@@ -6,17 +6,18 @@ The problem: agencies often jump between spreadsheets, messaging tools and ad cr
 
 What I built:
 - A client-aware dashboard with CSV imports, spend, ROAS, CPL and performance alerts, including separate INR and USD reporting.
-- A product-image creative studio that renders a vertical product-ad video, with versioned human approvals.
+- A product-image Creative Studio that uses Hugging Face Wan 2.2 Fast to generate four real AI-motion scenes and assemble a vertical, captioned UGC-style product ad, with versioned human approvals. No local GPU required for the verified hosted path.
 - An Outreach Hub for opt-in Gmail campaigns, Twilio WhatsApp Sandbox tests and an Instagram comment-trigger setup brief for Manychat.
 - Secure Supabase owner controls and published n8n delivery workers that use short-lived one-time dispatch tickets.
 
-Proof of work: 30 automated tests passed, five real n8n security assertions passed, and zero real campaign messages sent during QA. The core public demo is live; Gmail reauthorization, WhatsApp Sandbox device setup and Instagram partner connection are next steps before real delivery.
+Proof of work: 47 JavaScript tests and 3 Python tests passed, five real n8n security assertions passed, and I verified an actual 19.76-second AI-rendered product ad from the deployed Studio. Zero real campaign messages were sent during QA. The verified ad is captions-only; multi-reference generation and dubbed export remain in development. The core public demo is live; Gmail reauthorization, WhatsApp Sandbox device setup and Instagram partner connection are next steps before real delivery.
 
 Live demo: https://growthops-ai-gules.vercel.app/
 GitHub (full source, blueprint, workflows, screenshots, test evidence): https://github.com/Siddhesh2006-nn/GrowthOps-AI
+Actual AI-motion ad: https://github.com/Siddhesh2006-nn/GrowthOps-AI/blob/main/docs/evidence/growthops-real-ugc-demo.mp4
 Video walkthrough: https://github.com/Siddhesh2006-nn/GrowthOps-AI/blob/main/docs/growthops-v3-walkthrough.mp4
 Workflow screenshots: https://github.com/Siddhesh2006-nn/GrowthOps-AI/blob/main/workflows/README.md
 
 #AIAutomation #n8n #Supabase #MarketingAutomation #FullStackDevelopment #UGC #Portfolio
 
-Attach the MP4 as the primary post media. Use the original images under docs/screenshots/v3-*.jpg for a separate image carousel if the publishing interface does not support mixed video and photo attachments. This is a draft, not a published LinkedIn post.
+Attach docs/evidence/growthops-real-ugc-demo.mp4 as the primary post media; the live screenshot is docs/screenshots/growthops-real-ugc-result.jpg. Use the original images under docs/screenshots/v3-*.jpg for a separate image carousel if the publishing interface does not support mixed video and photo attachments. This is a draft, not a published LinkedIn post

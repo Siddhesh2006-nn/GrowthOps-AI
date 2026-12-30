@@ -5,6 +5,10 @@ GrowthOps brings campaign imports, exception monitoring, creative version approv
 
 **Live demo:** https://growthops-ai-gules.vercel.app/ (synthetic demo mode).
 
+**Real AI-motion ad proof:** [Watch/download the actual 19.76-second vertical UGC-style video](docs/evidence/growthops-real-ugc-demo.mp4) · [Original generated clips](docs/evidence/) · [Verification](docs/TEST-EVIDENCE.md#authenticated-hosted-motion-inference--30-december-2026). The fictional product-only ad was generated through Wan 2.2 Fast in the deployed Creative Studio, not a photo slideshow. Captions only; audio export and dual-reference generation remain unverified.
+
+![Actual live Creative Studio with completed AI-generated ad](docs/screenshots/growthops-real-ugc-result.jpg)
+
 ## Start locally
 Requires Node.js 22+ (tested with 24). No npm dependencies.
 ```bash
@@ -62,7 +66,7 @@ flowchart TD
 - `vercel.json`: static Vercel build configuration
 
 ## Evidence and boundaries
-40 local Node tests passed; 3 Python worker/compositor tests passed (synthetic motion fixtures, not model inference); local FFmpeg output verified with ffprobe. Live browser checks passed for client creation, CSV import, video generation/download, saving draft, review and approval. An independent 5-node [n8n QA workflow](workflows/README.md) passed execution 42251. See [blueprint](docs/BLUEPRINT.md), [research](docs/RESEARCH.md), [checklist](docs/CHECKLIST.md), [test evidence](docs/TEST-EVIDENCE.md).
+47 local Node tests passed; 3 Python worker/compositor tests passed (synthetic motion fixtures, not model inference); local FFmpeg output verified with ffprobe. Live browser checks passed for client creation, CSV import, video generation/download, saving draft, review and approval. An independent 5-node [n8n QA workflow](workflows/README.md) passed execution 42251. See [blueprint](docs/BLUEPRINT.md), [research](docs/RESEARCH.md), [checklist](docs/CHECKLIST.md), [test evidence](docs/TEST-EVIDENCE.md).
 Private cloud workspace uses verified email/password and owner-only RLS; app session is memory-only. The public browser demo uses localStorage and synthetic data. This is a single-agency-owner MVP, not a full team permissions system. For real client data, use private mode only.
 New secure Gmail and Twilio Sandbox n8n workers are deployed; 5 actual security checks passed in n8n execution 42403. Gmail OAuth needs reconnecting; Twilio account responded 200 and Sandbox test setup is required. Instagram uses an exported Manychat setup brief (partner account not connected). No real campaign messages were sent during QA. Live Meta/Google Ads, unattended scheduled ingestion, team invitations, durable video storage and paid avatar/LLM providers are not connected. No ad publishing or spend changes. Audit events are application history, not tamper-proof logs. 
 
@@ -114,4 +118,4 @@ Actual live screenshots (30 December 2026):
 See [reference-to-video architecture and setup](docs/UGC-STUDIO.md). The new 20-second pipeline needs a GPU; neither VACE nor Kokoro model inference has been executed in the development environment. The CPU compositor test used moving test patterns and synthetic tones only. Previous screenshots and walkthroughs are historical evidence, not proof of AI motion.
 
 ### Creative Studio: hosted Hugging Face route
-The dashboard now defaults to a free-account ZeroGPU reference-to-video integration with per-shot progress and a browser composition step. No Colab is needed for this route. See [setup and verification boundary](docs/HUGGING-FACE-STUDIO.md). Hosted services have quota and availability constraints; the anonymous test failed, so an authenticated inference test is still required.
+The dashboard now defaults to a free-account ZeroGPU reference-to-video integration with per-shot progress and a browser composition step. No Colab is needed for this route. See [setup and verification boundary](docs/HUGGING-FACE-STUDIO.md). Hosted services have quota and availability constraints. An authenticated Wan 2.2 Fast run succeeded: four motion clips, captioned browser assembly, download and draft approval save; the VACE two-image path and dubbed export remain unverified. [Actual rendered ad](docs/evidence/growthops-real-ugc-demo.mp4).
