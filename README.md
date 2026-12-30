@@ -60,6 +60,9 @@ flowchart TD
 Private cloud workspace uses verified email/password and owner-only RLS; app session is memory-only. The public browser demo uses localStorage and synthetic data. This is a single-agency-owner MVP, not a full team permissions system. For real client data, use private mode only.
 Live Meta/Google connections, unattended scheduled ingestion, email delivery, team invitations, durable video storage and paid avatar/LLM providers are not connected. No ad publishing or spend changes. Audit events are application history, not tamper-proof logs. 
 
+## Demo walkthrough
+[Watch the 27-second walkthrough](docs/growthops-walkthrough.mp4) — actual deployed screenshots, the rendered product clip, and the original successful n8n execution. This is an evidence montage, not an interactive screen recording.
+
 ## Screenshots — actual deployment
 ![GrowthOps dark dashboard](docs/screenshots/dashboard.jpg)
 

@@ -19,4 +19,5 @@
 - [x] Manual synthetic n8n workflow created and executed successfully
 - [ ] Real authorized ad account integration, scheduled ingestion and email digest
 - [ ] Team roles and private cloud media storage
-- [ ] Portfolio walkthrough video, actual workflow screenshots and LinkedIn publication after verification
+- [x] Actual dashboard/n8n screenshots and 27-second evidence walkthrough
+- [ ] LinkedIn publication after final live-integration verification
