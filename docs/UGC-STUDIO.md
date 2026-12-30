@@ -40,11 +40,11 @@ Open http://127.0.0.1:3000. Build your storyboard, click **Generate AI video**, 
 
 ## Free-first T4 compatibility route
 
-The notebook uses the official [Diffusers VACE conversion](https://huggingface.co/Wan-AI/Wan2.1-VACE-1.3B-diffusers), FP16, and a 4-bit text encoder rather than requiring FlashAttention 2. A free Colab Tesla T4 (15.6 GB) was allocated during development, but native dependency installation failed. The alternate backend still needs live GPU validation; it is not a promise of free production compute. It does not use image zoom or still-image animation. A draft profile generates 320×576 at 10 fps (48+1 frames) per shot; the full profile uses 480×832 at 16 fps (81 frames). Both compose to 720×1280. The draft is explicitly lower quality.
+The notebook uses the official [Diffusers VACE conversion](https://huggingface.co/Wan-AI/Wan2.1-VACE-1.3B-diffusers), FP16, and a 4-bit text encoder rather than requiring FlashAttention 2. The alternative uses [Kokoro-ONNX](https://github.com/thewh1teagle/kokoro-onnx) for stock neural voiceover because the original Kokoro package rejected Colab Python 3.13. A free Colab Tesla T4 (15.6 GB) was allocated during development, but native dependency installation failed. The alternate backend still needs live GPU validation; it is not a promise of free production compute. It does not use image zoom or still-image animation. A draft profile generates 320×576 at 10 fps (48+1 frames) per shot; the full profile uses 480×832 at 16 fps (81 frames). Both compose to 720×1280. The draft is explicitly lower quality.
 
 On a permitted CUDA machine the alternate backend can be run manually:
 ```bash
-pip install -U "diffusers>=0.35" "transformers>=4.49,<5" accelerate bitsandbytes "kokoro>=0.9.2" soundfile imageio-ffmpeg ftfy sentencepiece
+pip install -U "diffusers>=0.35" "transformers>=4.49,<5" accelerate bitsandbytes kokoro-onnx soundfile imageio-ffmpeg ftfy sentencepiece
 python ugc/render.py job.json result.mp4 --backend diffusers --profile draft
 # Optional single-shot smoke test, NOT a final ad:
 python ugc/render.py job.json smoke.mp4 --backend diffusers --profile draft --smoke

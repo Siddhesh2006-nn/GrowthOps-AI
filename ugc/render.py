@@ -120,6 +120,31 @@ def diffusers_shot(pipe, refs, destination, p, seed, profile):
                      generator=torch.Generator(device="cpu").manual_seed(seed)).frames[0]
     export_to_video(video, str(destination), fps=fps)
 
+def synthesize_onnx(lines, directory):
+    from kokoro_onnx import Kokoro
+    import soundfile as sf
+    from urllib.request import urlretrieve
+    cache = Path.home() / ".cache" / "growthops-ugc" / "kokoro-v1.0"
+    cache.mkdir(parents=True, exist_ok=True)
+    base = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/"
+    for name in ("kokoro-v1.0.onnx", "voices-v1.0.bin"):
+        target = cache / name
+        if not target.is_file():
+            tmp = cache / (name + ".partial")
+            urlretrieve(base + name, tmp)
+            tmp.replace(target)
+    os.environ.setdefault("ONNX_PROVIDER", "CPUExecutionProvider")
+    voice = Kokoro(str(cache / "kokoro-v1.0.onnx"), str(cache / "voices-v1.0.bin"))
+    paths = []
+    for i, line in enumerate(lines):
+        audio, rate = voice.create(line, voice="af_heart", speed=1.05, lang="en-us")
+        if not len(audio):
+            raise RuntimeError("No speech generated")
+        f = directory / f"voice{i}.wav"
+        sf.write(f, audio, rate)
+        paths.append(f)
+    return paths
+
 def synthesize(lines, directory):
     from kokoro import KPipeline
     import numpy as np
@@ -204,7 +229,7 @@ def main():
         print("PROGRESS:0:Job validated",flush=True)
         if args.profile != "full" and args.backend != "diffusers":
             raise ValueError("Draft profile requires Diffusers")
-        voices = [] if args.smoke else synthesize(lines, work)
+        voices = [] if args.smoke else (synthesize_onnx(lines, work) if args.backend == "diffusers" else synthesize(lines, work))
         print("PROGRESS:10:Loading video model",flush=True)
         pipe = diffusers_pipeline() if args.backend == "diffusers" else None
         shots = []
