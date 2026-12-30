@@ -36,3 +36,12 @@
 - [ ] Publish LinkedIn post after owner confirms readiness
 
 - [x] Alpine glass theme, original landscape asset, currency-aware chart and allocation tests
+
+## Hugging Face hosted video release
+- [x] Public ZeroGPU provider and multi-reference API researched
+- [x] Token scoped to current tab; explicit photo transfer consent; fixed hosted destination
+- [x] Per-scene generation/queue status, clip import and download, captioned browser assembly with optional voice track
+- [x] Mocked adapter tests and anonymous live Space QA
+- [ ] Authenticate free Hugging Face account and verify genuine returned footage
+- [ ] Verify four-shot generation and final composed ad with uploaded voice
+- [ ] Authenticated live provider delivery, private media storage, team roles, ad account ingestion, and publication remain separately gated.

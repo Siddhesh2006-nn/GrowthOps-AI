@@ -112,3 +112,6 @@ Actual live screenshots (30 December 2026):
 
 ## Version 5 — UGC generation
 See [reference-to-video architecture and setup](docs/UGC-STUDIO.md). The new 20-second pipeline needs a GPU; neither VACE nor Kokoro model inference has been executed in the development environment. The CPU compositor test used moving test patterns and synthetic tones only. Previous screenshots and walkthroughs are historical evidence, not proof of AI motion.
+
+### Creative Studio: hosted Hugging Face route
+The dashboard now defaults to a free-account ZeroGPU reference-to-video integration with per-shot progress and a browser composition step. No Colab is needed for this route. See [setup and verification boundary](docs/HUGGING-FACE-STUDIO.md). Hosted services have quota and availability constraints; the anonymous test failed, so an authenticated inference test is still required.

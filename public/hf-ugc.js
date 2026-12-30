@@ -1,0 +1,82 @@
+// Fixed ZeroGPU provider. No paid API, no token storage, no automatic quota retries.
+export const HF_SPACE='https://linoyts-wan2-1-vace-fast.hf.space';
+export const HF_PAGE='https://huggingface.co/spaces/linoyts/wan2-1-VACE-fast';
+const negative='still image, distorted product, altered packaging, extra fingers, deformed hands, blurry, watermark, text, fake endorsement';
+export function shotPrompt(job,i){
+ const b=job.brief;if(!Number.isInteger(i)||i<0||i>3)throw Error('Invalid scene');
+ const subject=job.scenes[i].refs.includes('model')?'The authorized adult presenter naturally handles the pictured product. Preserve the reference identity. Off-camera narration, no speaking or lip-sync.':'Keep the reference product the main subject.';
+ const action=['Reveal the product immediately with candid handheld movement.','Show genuine physical handling, rotation or opening from a new angle.','Moving close-up of the visible product details.','Clean product hero shot with gentle camera movement.'][i];
+ return `Photorealistic vertical smartphone commercial, ${b.style}. Product: ${b.product}. ${subject} ${action} Keep exact packaging, color and geometry. Natural light, believable movement, no text or fabricated claims.`;
+}
+export function sceneArguments(job,i,files,{draft=false}={}){
+ return [files.map((f)=>({image:f,caption:null})), 'Reference',shotPrompt(job,i),draft?576:832,draft?320:480,negative,draft?2:5,1,draft?4:6,33901+i,false,false];
+}
+export function parseQueueLine(line){
+ if(!line.startsWith('data:'))return null;
+ try{return JSON.parse(line.slice(5).trim());}catch{return null;}
+}
+export function safeMediaFile(data){
+ const d=data?.video??data;
+ let url;
+ if(typeof d?.url==='string') url=new URL(d.url,HF_SPACE);
+ else if(typeof d?.path==='string') url=new URL('/gradio_api/file='+encodeURIComponent(d.path),HF_SPACE);
+ else throw Error('Space returned no downloadable video.');
+ if(url.origin!==HF_SPACE||url.username||url.password||!/^\/gradio_api\/file=|^\/file=/.test(url.pathname))throw Error('Unexpected video location; download directly from the Space.');
+ return url.href;
+}
+const tokenHeader=t=>{if(!/^hf_[A-Za-z0-9_-]{10,}$/.test(t))throw Error('Enter a valid Hugging Face read-only token.');return {'X-HF-Authorization':'Bearer '+t};};
+async function readJson(r){if(!r.ok)throw Error('Hugging Face request failed ('+r.status+'). Check free quota, token and Space status.');return r.json();}
+export async function renderHostedShot(job,i,token,onStatus=()=>{}, {draft=false,fetcher=fetch,signal}={}){
+ const headers=tokenHeader(token),api=HF_SPACE+'/gradio_api';
+ const config=await readJson(await fetcher(HF_SPACE+'/config',{headers,signal,credentials:'omit',redirect:'error'}));
+ const fn=config.dependencies?.find(d=>d.api_name==='generate_video');
+ if(!fn||!Number.isInteger(fn.id))throw Error('Space API changed. Open the Space to render manually.');
+ const batch=new FormData();for(const role of job.scenes[i].refs){
+  const file=await (await fetch(job.images[role])).blob();batch.append('files',file,role+'.jpg');
+ }
+ onStatus('Uploading references to Hugging Face…');
+ const paths=await readJson(await fetcher(api+'/upload',{method:'POST',headers,body:batch,signal,credentials:'omit',redirect:'error'}));
+ if(!Array.isArray(paths)||paths.length!==job.scenes[i].refs.length||paths.some(p=>typeof p!=='string'))throw Error('Unexpected upload response.');
+ const files=paths.map((path,k)=>({path,orig_name:job.scenes[i].refs[k]+'.jpg',meta:{_type:'gradio.FileData'}}));
+ const session=crypto.randomUUID().replaceAll('-','');
+ onStatus('Waiting for free GPU…');
+ await readJson(await fetcher(api+'/queue/join',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({data:sceneArguments(job,i,files,{draft}),fn_index:fn.id,session_hash:session}),signal,credentials:'omit',redirect:'error'}));
+ const stream=await fetcher(api+'/queue/data?session_hash='+encodeURIComponent(session),{headers,signal,credentials:'omit',redirect:'error'});
+ if(!stream.ok||!stream.body)throw Error('Could not connect to the GPU queue.');
+ const reader=stream.body.getReader(),decoder=new TextDecoder();let buffer='',output=null;
+ try{outer:while(true){const {value,done}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});if(buffer.length>1_000_000)throw Error('Unexpected GPU queue response.');
+ for(let at;(at=buffer.indexOf('\n'))>=0;){const line=buffer.slice(0,at);buffer=buffer.slice(at+1);const msg=parseQueueLine(line);if(!msg)continue;
+ if(msg.msg==='estimation')onStatus('Queued · position '+(Number.isInteger(msg.rank)?msg.rank+1:'pending'));
+ if(msg.msg==='process_starts'||msg.msg==='progress')onStatus('AI model rendering motion…');
+ if(msg.msg==='unexpected_error'||msg.msg==='queue_full'||msg.msg==='server_stopped'||msg.success===false)throw Error('Space could not finish the request. Check quota, sign-in and provider status. No automatic retry.');
+ if(msg.msg==='process_completed'){output=msg.output?.data?.[0];break outer;}
+ }} }finally{await reader.cancel().catch(()=>{});}
+ if(!output)throw Error('The GPU queue ended without a video.');
+ const media=safeMediaFile(output),response=await fetcher(media,{headers,signal,credentials:'omit',redirect:'error'});
+ if(!response.ok)throw Error('Generated video could not be retrieved. Check the Space.');
+ const blob=await response.blob();if(blob.size<1000||blob.size>80_000_000||!/^video\//.test(blob.type))throw Error('Provider returned an invalid video.');
+ return blob;
+}
+export async function inspectClip(blob){
+ if(!blob||blob.size<1000||blob.size>80_000_000||!/^video\//.test(blob.type))throw Error('Select a valid video under 80 MB.');
+ const url=URL.createObjectURL(blob),v=document.createElement('video');v.preload='metadata';v.src=url;
+ try{return await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Cannot read video')),10000);v.onloadedmetadata=()=>{clearTimeout(timer);if(!Number.isFinite(v.duration)||v.duration<1.5||v.duration>15||v.videoHeight<=v.videoWidth)reject(Error('Use a vertical moving clip, 1.5–15 seconds.'));else resolve({duration:v.duration,width:v.videoWidth,height:v.videoHeight});};v.onerror=()=>{clearTimeout(timer);reject(Error('Invalid or unsupported clip.'));};});}
+ finally{v.removeAttribute('src');v.load();URL.revokeObjectURL(url);}
+}
+export async function composeHostedAd(clips,lines,audioFile,onProgress=()=>{}){
+ if(clips.length!==4||clips.some(c=>!c))throw Error('All four moving clips are required.');
+ if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw Error('Use Chrome/Edge for browser composition.');
+ const canvas=document.createElement('canvas');canvas.width=720;canvas.height=1280;const ctx=canvas.getContext('2d'),stream=canvas.captureStream(24);
+ const mime=['video/mp4;codecs=avc1.42001E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));
+ if(!mime){stream.getTracks().forEach(t=>t.stop());throw Error('No supported video recording format.');}
+ let audioCtx,source,urls=[],videos=[],rec,raf;
+ try{
+  if(audioFile){audioCtx=new AudioContext();await audioCtx.resume();const buffer=await audioCtx.decodeAudioData(await audioFile.arrayBuffer());if(buffer.duration>20.5||buffer.duration<1)throw Error('Narration audio must be 1–20 seconds.');const dest=audioCtx.createMediaStreamDestination();source=audioCtx.createBufferSource();source.buffer=buffer;source.connect(dest);dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));}
+  for(const clip of clips){const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';const u=URL.createObjectURL(clip);urls.push(u);v.src=u;await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Could not load scene')),10000);v.onloadeddata=()=>{clearTimeout(timer);resolve();};v.onerror=()=>{clearTimeout(timer);reject(Error('Invalid scene'));};});v.playbackRate=v.duration/5;videos.push(v);}
+  const chunks=[];rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:3500000});const result=new Promise((resolve,reject)=>{rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};rec.onerror=()=>reject(Error('Recording failed.'));rec.onstop=()=>resolve(new Blob(chunks,{type:rec.mimeType}));});
+  function paint(v,line){const s=Math.max(720/v.videoWidth,1280/v.videoHeight),w=v.videoWidth*s,h=v.videoHeight*s;ctx.drawImage(v,(720-w)/2,(1280-h)/2,w,h);ctx.font='bold 35px system-ui';ctx.textAlign='center';const words=line.split(/\s+/),rows=[];let curr='';for(const word of words){const next=(curr+' '+word).trim();if(ctx.measureText(next).width>610&&curr){rows.push(curr);curr=word;}else curr=next;}if(curr)rows.push(curr);let y=910-rows.length*44;for(const row of rows){ctx.fillStyle='rgba(0,0,0,.76)';ctx.fillRect((720-ctx.measureText(row).width)/2-12,y-36,ctx.measureText(row).width+24,44);ctx.fillStyle='#fff';ctx.fillText(row,360,y);y+=44;}ctx.font='600 23px system-ui';ctx.textAlign='left';ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(42,125,220,38);ctx.fillStyle='#fff';ctx.fillText('AI-generated ad',51,152);}
+  paint(videos[0],lines[0]);rec.start(500);if(source)source.start();const started=performance.now();
+  for(let i=0;i<4;i++){const v=videos[i];await v.play();await new Promise((resolve,reject)=>{let timeout=setTimeout(()=>reject(Error('Composition timed out. Keep Studio visible.')),8000);const tick=()=>{const elapsed=performance.now()-started;paint(v,lines[i]);onProgress(Math.min(1,elapsed/20000));if(elapsed<(i+1)*5000){raf=requestAnimationFrame(tick);}else{clearTimeout(timeout);resolve();}};tick();});v.pause();}
+  rec.stop();return await result;
+ }finally{cancelAnimationFrame(raf);if(rec?.state==='recording')rec.stop();videos.forEach(v=>{v.pause();v.removeAttribute('src');v.load();});urls.forEach(u=>URL.revokeObjectURL(u));stream.getTracks().forEach(t=>t.stop());if(audioCtx)await audioCtx.close().catch(()=>{});}
+}
