@@ -10,14 +10,14 @@ What I built:
 - An Outreach Hub for opt-in Gmail campaigns, Twilio WhatsApp Sandbox tests and an Instagram comment-trigger setup brief for Manychat.
 - Secure Supabase owner controls and published n8n delivery workers that use short-lived one-time dispatch tickets.
 
-Proof of work: 47 JavaScript tests and 3 Python tests passed, five real n8n security assertions passed, and I verified an actual 19.76-second AI-rendered product ad from the deployed Studio. Zero real campaign messages were sent during QA. The verified ad is captions-only; multi-reference generation and dubbed export remain in development. The core public demo is live; Gmail reauthorization, WhatsApp Sandbox device setup and Instagram partner connection are next steps before real delivery.
+Proof of work: 54 JavaScript tests and 3 Python tests passed, five real n8n security assertions passed, and I verified an actual 19.76-second AI-rendered product ad from the deployed Studio. Zero real campaign messages were sent during QA. The follow-up release verified free local Kokoro AI narration with a 20-second narrated ad. Dual-reference generation remains in live QA. The core public demo is live; Gmail reauthorization, WhatsApp Sandbox device setup and Instagram partner connection are next steps before real delivery.
 
 Live demo: https://growthops-ai-gules.vercel.app/
 GitHub (full source, blueprint, workflows, screenshots, test evidence): https://github.com/Siddhesh2006-nn/GrowthOps-AI
-Actual AI-motion ad: https://github.com/Siddhesh2006-nn/GrowthOps-AI/blob/main/docs/evidence/growthops-real-ugc-demo.mp4
+Actual AI-motion ad: https://github.com/Siddhesh2006-nn/GrowthOps-AI/blob/main/docs/evidence/growthops-narrated-ugc-portfolio.mp4
 Video walkthrough: https://github.com/Siddhesh2006-nn/GrowthOps-AI/blob/main/docs/growthops-v3-walkthrough.mp4
 Workflow screenshots: https://github.com/Siddhesh2006-nn/GrowthOps-AI/blob/main/workflows/README.md
 
 #AIAutomation #n8n #Supabase #MarketingAutomation #FullStackDevelopment #UGC #Portfolio
 
-Attach docs/evidence/growthops-real-ugc-demo.mp4 as the primary post media; the live screenshot is docs/screenshots/growthops-real-ugc-result.jpg. Use the original images under docs/screenshots/v3-*.jpg for a separate image carousel if the publishing interface does not support mixed video and photo attachments. This is a draft, not a published LinkedIn post
+Attach docs/evidence/growthops-narrated-ugc-portfolio.mp4 as the primary post media; the live screenshot is docs/screenshots/growthops-narrated-ad-proof.jpg. Use the original images under docs/screenshots/v3-*.jpg for a separate image carousel if the publishing interface does not support mixed video and photo attachments. This is a draft, not a published LinkedIn post

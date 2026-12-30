@@ -13,7 +13,7 @@
 - [x] Public GitHub repository created
 - [x] Hosted dashboard smoke test (demo mode)
 - [ ] Cloud authentication end-to-end test
-- [ ] End-to-end cross-account RLS verification
+- [x] Live database role-simulation cross-owner RLS verification (rollback-only SQL QA; real browser sign-in still pending)
 - [x] Browser video capture/download verification
 - [x] Live Vercel deployment
 - [x] Manual synthetic n8n workflow created and executed successfully
@@ -46,7 +46,7 @@
 - [x] Add low-compute draft mode, example product, sanitized provider errors, and consent reset
 - [x] Verify genuine returned footage using Wan 2.2 Fast product-only mode (draft + four final clips)
 - [x] Verify four-shot generation, 720×1280 captioned final MP4 and demo approval-queue save
-- [ ] Verify final composed ad with uploaded or synthesized voice (Kokoro generated audio, but browser export failed)
+- [x] Verify final composed ad with synthesized voice (local Kokoro generated a 20-second WAV; narrated browser export succeeded)
 - [ ] Authenticated live provider delivery, private media storage, team roles, ad account ingestion, and publication remain separately gated.
 
 - [x] Add separately consented Wan 2.2 Fast single-image fallback using documented API
@@ -56,6 +56,6 @@
 ## 31 December follow-up
 - [x] Browser-native Kokoro speech synthesis integration, voice selector, preview, export, cancellation and scene-alignment tests
 - [x] Qwen two-reference image edit adapter, separate consent, reviewed combined reference input, Wan Fast animation routing and mock API tests
-- [ ] Actual local speech inference and final narrated ad live QA
+- [x] Actual local speech inference and final narrated ad live QA
 - [ ] Actual Qwen two-reference GPU inference and model fidelity QA
-- [x] Rollback-only owner-isolation SQL QA script prepared (requires database execution approval)
+- [x] Live rollback-only owner-isolation SQL QA passed; synthetic identities/records removed by subtransaction rollback
