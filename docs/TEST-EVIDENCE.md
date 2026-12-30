@@ -27,3 +27,6 @@ Live production URL: https://growthops-ai-gules.vercel.app/
 - Current original [dashboard](screenshots/v3-overview.jpg), [outreach hub](screenshots/v3-outreach.jpg), [campaign review](screenshots/v3-campaign-review.jpg), [Gmail canvas](screenshots/v3-n8n-gmail.jpg), [Twilio canvas](screenshots/v3-n8n-twilio.jpg), and [security execution](screenshots/v3-n8n-security-qa.jpg) screenshots captured from the live apps.
 - [Current evidence montage](growthops-v3-walkthrough.mp4): H.264, 1280 × 900, 42.1 seconds, silent; includes the actual earlier rendered vertical product-ad sample. Not a continuous recording.
 - Full authenticated cross-account isolation, real inbox delivery, joined-device WhatsApp delivery, and Manychat live channel connection remain unverified.
+
+## Alpine glass design release
+34 Node tests passed locally, including the four new chart aggregation/normalization tests. The original 30 tests continue to pass. The data model, provider gateway and credential settings are unchanged.

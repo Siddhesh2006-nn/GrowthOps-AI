@@ -8,7 +8,7 @@
 - [x] Version-aware creative approval workflow
 - [x] Lead qualification, reporting and activity history
 - [x] Browser-based video rendering code and local FFmpeg renderer
-- [x] 30 automated tests executed successfully
+- [x] 34 automated tests executed successfully
 - [x] Actual FFmpeg MP4 produced and verified
 - [x] Public GitHub repository created
 - [x] Hosted dashboard smoke test (demo mode)
@@ -34,3 +34,5 @@
 - [ ] Connect eligible professional Instagram profile through Manychat
 - [ ] Real provider delivery and authenticated cross-account isolation tests
 - [ ] Publish LinkedIn post after owner confirms readiness
+
+- [x] Alpine glass theme, original landscape asset, currency-aware chart and allocation tests
