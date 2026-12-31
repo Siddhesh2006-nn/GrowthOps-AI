@@ -1,9 +1,13 @@
+import {FULL_TIMELINE,validateTimeline,timelineLength,sceneOffsets} from './ugc-timing.js';
 // Fixed ZeroGPU provider. No paid API, no token storage, no automatic quota retries.
 export const HF_SPACE='https://linoyts-wan2-1-vace-fast.hf.space';
 export const HF_PAGE='https://huggingface.co/spaces/linoyts/wan2-1-VACE-fast';
 export const HF_FAST_SPACE='https://zerogpu-aoti-wan2-2-fp8da-aoti-faster.hf.space';
 export const HF_EDIT_SPACE='https://linoyts-qwen-image-edit-2511-fast.hf.space';
 export const HF_EDIT_PAGE='https://huggingface.co/spaces/linoyts/Qwen-Image-Edit-2511-Fast';
+export const HF_FLUX_SPACE='https://black-forest-labs-flux-2-klein-4b.hf.space';
+export const HF_FLUX_PAGE='https://huggingface.co/spaces/black-forest-labs/FLUX.2-klein-4B';
+export const HF_EDIT_PROVIDERS=Object.freeze({flux:Object.freeze({origin:HF_FLUX_SPACE,page:HF_FLUX_PAGE,label:'FLUX.2 Klein 4B',repo:'black-forest-labs/FLUX.2-klein-4B',inputs:10}),qwen:Object.freeze({origin:HF_EDIT_SPACE,page:HF_EDIT_PAGE,label:'Qwen Image Edit Fast',repo:'linoyts/Qwen-Image-Edit-2511-Fast',inputs:9})});
 export const HF_FAST_PAGE='https://huggingface.co/spaces/zerogpu-aoti/wan2-2-fp8da-aoti-faster';
 export const HF_PROVIDERS=Object.freeze({
  vace:Object.freeze({origin:HF_SPACE,page:HF_PAGE,label:'Wan VACE',repo:'linoyts/wan2-1-VACE-fast'}),
@@ -33,7 +37,7 @@ export async function portraitProduct(data){
  try{const c=document.createElement('canvas');c.width=480;c.height=832;const ctx=c.getContext('2d');ctx.fillStyle='#e5e3de';ctx.fillRect(0,0,480,832);const scale=Math.min(480/image.width,832/image.height),w=Math.round(image.width*scale),h=Math.round(image.height*scale);ctx.drawImage(image,(480-w)/2,(832-h)/2,w,h);return await new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('Could not prepare portrait image.')),'image/jpeg',.92));}finally{image.close();}
 }
 export function safeMediaFile(data,origin=HF_SPACE){
- if(!(Object.values(HF_PROVIDERS).some(p=>p.origin===origin)||origin===HF_EDIT_SPACE))throw Error('Unapproved video provider.');
+ if(!(Object.values(HF_PROVIDERS).some(p=>p.origin===origin)||Object.values(HF_EDIT_PROVIDERS).some(p=>p.origin===origin)))throw Error('Unapproved video provider.');
  const d=data?.video??data;
  let url;
  if(typeof d?.url==='string') url=new URL(d.url,origin);
@@ -44,7 +48,7 @@ export function safeMediaFile(data,origin=HF_SPACE){
 }
 export function providerFailure(msg={}){
  const raw=[msg.output?.error,msg.error,msg.message].filter(x=>typeof x==='string').join(' ');
- if(/quota|gpu time|daily limit|exceeded.*limit|requested GPU duration.*maximum/i.test(raw))return 'Free GPU quota is unavailable or insufficient for this scene. Wait for reset or try a 2-second draft.';
+ if(/quota|gpu time|daily limit|exceeded.*limit|requested GPU duration.*maximum/i.test(raw))return 'Free GPU quota is unavailable or insufficient for this scene. Wait for your daily quota reset or try a shorter 2-second shot.';
  if(/authentication|unauthorized|forbidden|token|log.?in|sign.?in/i.test(raw))return 'Hugging Face rejected authentication. Check the token and free account access.';
  if(/out of memory|cuda|oom|allocation|runtimeerror/i.test(raw))return 'The provider reported a GPU memory or runtime error. Try a 2-second draft or render manually.';
  if(msg.msg==='queue_full'||/queue.*full/i.test(raw))return 'The shared GPU queue is full. Try again later.';
@@ -52,11 +56,11 @@ export function providerFailure(msg={}){
  const detail=raw.replace(/hf_[A-Za-z0-9_-]+/g,'[redacted]').replace(/Bearer\s+\S+/gi,'[redacted]').replace(/https?:\/\/\S+/g,'[link]').replace(/[\r\n\t]+/g,' ').slice(0,160).trim();
  return 'Space could not finish the request.'+(detail?' Provider: '+detail:' The provider returned no usable error detail.')+' No automatic retry.';
 }
-export function nextHostedScene(clips,sources,draft){
- return clips.findIndex((clip,i)=>!clip||(!draft&&sources[i]?.endsWith(' · draft')));
+export function nextHostedScene(clips,sources,draft,metadata=null){
+ return clips.findIndex((clip,i)=>!clip||(!draft&&(sources[i]?.endsWith(' · draft')||(metadata&&metadata[i]?.duration<4.8))));
 }
-export function compositionReady(clips,sources){
- return clips.length===4&&clips.every(Boolean)&&!sources.some(s=>s?.endsWith(' · draft'));
+export function compositionReady(clips,sources,mode='full',metadata=null){
+ return clips.length===4&&clips.every(Boolean)&&(mode==='flexible'||!sources.some(s=>s?.endsWith(' · draft')))&&(!metadata||metadata.every(m=>m&&m.duration>=(mode==='flexible'?1.5:4.8)));
 }
 const tokenHeader=t=>{if(!/^hf_[A-Za-z0-9_-]{10,}$/.test(t))throw Error('Enter a valid Hugging Face read-only token.');return {'X-HF-Authorization':'Bearer '+t};};
 async function readJson(r){if(!r.ok)throw Error('Hugging Face request failed ('+r.status+'). Check free quota, token and Space status.');return r.json();}
@@ -101,20 +105,21 @@ export async function inspectClip(blob){
  try{return await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Cannot read video')),10000);v.onloadedmetadata=()=>{clearTimeout(timer);if(!Number.isFinite(v.duration)||v.duration<1.5||v.duration>15||v.videoHeight<=v.videoWidth)reject(Error('Use a vertical moving clip, 1.5–15 seconds.'));else resolve({duration:v.duration,width:v.videoWidth,height:v.videoHeight});};v.onerror=()=>{clearTimeout(timer);reject(Error('Invalid or unsupported clip.'));};});}
  finally{v.removeAttribute('src');v.load();URL.revokeObjectURL(url);}
 }
-export async function composeHostedAd(clips,lines,audioFile,onProgress=()=>{}){
+export async function composeHostedAd(clips,lines,audioFile,onProgress=()=>{},durations=FULL_TIMELINE){
  if(clips.length!==4||clips.some(c=>!c))throw Error('All four moving clips are required.');
+ const timeline=sceneOffsets(durations),total=timelineLength(durations);
  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw Error('Use Chrome/Edge for browser composition.');
  const canvas=document.createElement('canvas');canvas.width=720;canvas.height=1280;const ctx=canvas.getContext('2d'),stream=canvas.captureStream(24);
  const mime=['video/mp4;codecs=avc1.42001E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));
  if(!mime){stream.getTracks().forEach(t=>t.stop());throw Error('No supported video recording format.');}
  let audioCtx,source,urls=[],videos=[],rec,raf;
  try{
-  if(audioFile){audioCtx=new AudioContext();await audioCtx.resume();const buffer=await audioCtx.decodeAudioData(await audioFile.arrayBuffer());if(buffer.duration>20.5||buffer.duration<1)throw Error('Narration audio must be 1–20 seconds.');const dest=audioCtx.createMediaStreamDestination();source=audioCtx.createBufferSource();source.buffer=buffer;source.connect(dest);dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));}
-  for(const clip of clips){const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';const u=URL.createObjectURL(clip);urls.push(u);v.src=u;await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Could not load scene')),10000);v.onloadeddata=()=>{clearTimeout(timer);resolve();};v.onerror=()=>{clearTimeout(timer);reject(Error('Invalid scene'));};});v.playbackRate=v.duration/5;videos.push(v);}
+  if(audioFile){audioCtx=new AudioContext();await audioCtx.resume();const buffer=await audioCtx.decodeAudioData(await audioFile.arrayBuffer());if(buffer.duration>total+.5||buffer.duration<1)throw Error('Narration must fit the '+total+'-second ad. Generate matching narration or upload a shorter track.');const dest=audioCtx.createMediaStreamDestination();source=audioCtx.createBufferSource();source.buffer=buffer;source.connect(dest);dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));}
+  for(const clip of clips){const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';const u=URL.createObjectURL(clip);urls.push(u);v.src=u;await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Could not load scene')),10000);v.onloadeddata=()=>{clearTimeout(timer);resolve();};v.onerror=()=>{clearTimeout(timer);reject(Error('Invalid scene'));};});const slot=timeline[videos.length].duration;if(v.duration<slot-.2)throw Error('Clip is shorter than its scene; use Flexible mode instead of slowing it down.');v.playbackRate=Math.min(1,v.duration/slot);videos.push(v);}
   const chunks=[];rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:3500000});const result=new Promise((resolve,reject)=>{rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};rec.onerror=()=>reject(Error('Recording failed.'));rec.onstop=()=>resolve(new Blob(chunks,{type:rec.mimeType}));});
   function paint(v,line){const s=Math.max(720/v.videoWidth,1280/v.videoHeight),w=v.videoWidth*s,h=v.videoHeight*s;ctx.drawImage(v,(720-w)/2,(1280-h)/2,w,h);ctx.font='bold 35px system-ui';ctx.textAlign='center';const words=line.split(/\s+/),rows=[];let curr='';for(const word of words){const next=(curr+' '+word).trim();if(ctx.measureText(next).width>610&&curr){rows.push(curr);curr=word;}else curr=next;}if(curr)rows.push(curr);let y=910-rows.length*44;for(const row of rows){ctx.fillStyle='rgba(0,0,0,.76)';ctx.fillRect((720-ctx.measureText(row).width)/2-12,y-36,ctx.measureText(row).width+24,44);ctx.fillStyle='#fff';ctx.fillText(row,360,y);y+=44;}ctx.font='600 23px system-ui';ctx.textAlign='left';ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(42,125,220,38);ctx.fillStyle='#fff';ctx.fillText('AI-generated ad',51,152);}
   paint(videos[0],lines[0]);rec.start(500);if(source)source.start();const started=performance.now();
-  for(let i=0;i<4;i++){const v=videos[i];await v.play();await new Promise((resolve,reject)=>{let timeout=setTimeout(()=>reject(Error('Composition timed out. Keep Studio visible.')),8000);const tick=()=>{const elapsed=performance.now()-started;paint(v,lines[i]);onProgress(Math.min(1,elapsed/20000));if(elapsed<(i+1)*5000){raf=requestAnimationFrame(tick);}else{clearTimeout(timeout);resolve();}};tick();});v.pause();}
+  for(let i=0;i<4;i++){const v=videos[i];await v.play();await new Promise((resolve,reject)=>{let timeout=setTimeout(()=>reject(Error('Composition timed out. Keep Studio visible.')),8000);const tick=()=>{const elapsed=performance.now()-started;paint(v,lines[i]);onProgress(Math.min(1,elapsed/(total*1000)));if(elapsed<timeline[i].end*1000){raf=requestAnimationFrame(tick);}else{clearTimeout(timeout);resolve();}};tick();});v.pause();}
   rec.stop();return await result;
  }finally{cancelAnimationFrame(raf);if(rec?.state==='recording')rec.stop();videos.forEach(v=>{v.pause();v.removeAttribute('src');v.load();});urls.forEach(u=>URL.revokeObjectURL(u));stream.getTracks().forEach(t=>t.stop());if(audioCtx)await audioCtx.close().catch(()=>{});}
 }
@@ -129,31 +134,35 @@ export function compositeArguments(job,files){
  // Disable rewrite_prompt: its optional external text/image rewriting service is not used.
  return [files.map(image=>({image,caption:null})),compositePrompt(job),33901,false,1,4,832,480,false];
 }
-export async function renderCombinedReference(job,token,onStatus=()=>{},{fetcher=fetch,signal}={}){
- compositePrompt(job);const origin=HF_EDIT_SPACE,api=origin+'/gradio_api',headers=tokenHeader(token);
- const config=await readJson(await fetcher(origin+'/config',{headers,signal,credentials:'omit',redirect:'error'})),fn=config.dependencies?.find(d=>d.api_name==='infer'&&d.inputs?.length===9);
- if(!fn||!Number.isInteger(fn.id))throw Error('Qwen image-edit API changed. Open the public Space and import a reviewed combined photo instead.');
+export function fluxCompositeArguments(job,files){
+ if(files.length!==2)throw Error('Two reference images required.');
+ return [compositePrompt(job),files.map(image=>({image,caption:null})),'Distilled (4 steps)',33901,false,480,832,4,1,false];
+}
+export async function renderCombinedReference(job,token,onStatus=()=>{},{fetcher=fetch,signal,provider='qwen'}={}){
+ compositePrompt(job);if(!Object.hasOwn(HF_EDIT_PROVIDERS,provider))throw Error('Unknown image-edit provider.');const editor=HF_EDIT_PROVIDERS[provider],origin=editor.origin,api=origin+'/gradio_api',headers=tokenHeader(token);
+ const config=await readJson(await fetcher(origin+'/config',{headers,signal,credentials:'omit',redirect:'error'})),fn=config.dependencies?.find(d=>d.api_name==='infer'&&d.inputs?.length===editor.inputs);
+ if(!fn||!Number.isInteger(fn.id))throw Error(editor.label+' API changed. Open the public Space and import a reviewed combined photo instead.');
  const batch=new FormData();for(const role of ['product','model'])batch.append('files',await (await fetch(job.images[role])).blob(),role+'.jpg');
- onStatus('Uploading two reference photos to Qwen…');
+ onStatus('Uploading two reference photos to '+editor.label+'…');
  const paths=await readJson(await fetcher(api+'/upload',{method:'POST',headers,body:batch,signal,credentials:'omit',redirect:'error'}));
- if(!Array.isArray(paths)||paths.length!==2||paths.some(p=>typeof p!=='string'))throw Error('Unexpected Qwen upload response.');
+ if(!Array.isArray(paths)||paths.length!==2||paths.some(p=>typeof p!=='string'))throw Error('Unexpected image-editor upload response.');
  const files=paths.map((path,k)=>({path,orig_name:['product.jpg','model.jpg'][k],meta:{_type:'gradio.FileData'}}));
  const session=crypto.randomUUID().replaceAll('-','');
- await readJson(await fetcher(api+'/queue/join',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({data:compositeArguments(job,files),fn_index:fn.id,session_hash:session}),signal,credentials:'omit',redirect:'error'}));
- onStatus('Waiting for Qwen shared GPU…');
+ await readJson(await fetcher(api+'/queue/join',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({data:provider==='flux'?fluxCompositeArguments(job,files):compositeArguments(job,files),fn_index:fn.id,session_hash:session}),signal,credentials:'omit',redirect:'error'}));
+ onStatus('Waiting for '+editor.label+' shared GPU…');
  const stream=await fetcher(api+'/queue/data?session_hash='+encodeURIComponent(session),{headers,signal,credentials:'omit',redirect:'error'});
  if(!stream.ok||!stream.body)throw Error('Could not connect to image-edit queue.');
  const reader=stream.body.getReader(),decoder=new TextDecoder();let buffer='',output=null;
- try{outer:while(true){const {value,done}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});if(buffer.length>1000000)throw Error('Unexpected Qwen queue response.');
+ try{outer:while(true){const {value,done}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});if(buffer.length>1000000)throw Error('Unexpected image-editor queue response.');
  for(let at;(at=buffer.indexOf('\n'))>=0;){const line=buffer.slice(0,at);buffer=buffer.slice(at+1);const msg=parseQueueLine(line);if(!msg)continue;
- if(msg.msg==='estimation')onStatus('Qwen image queued · position '+(Number.isInteger(msg.rank)?msg.rank+1:'pending'));
+ if(msg.msg==='estimation')onStatus(editor.label+' image queued · position '+(Number.isInteger(msg.rank)?msg.rank+1:'pending'));
  if(msg.msg==='process_starts'||msg.msg==='progress')onStatus('Creating combined model + product reference…');
  if(msg.msg==='unexpected_error'||msg.msg==='queue_full'||msg.msg==='server_stopped'||msg.success===false)throw Error(providerFailure(msg));
- if(msg.msg==='process_completed'){output=msg.output?.data?.[0]?.[0]?.image;break outer;}
+ if(msg.msg==='process_completed'){output=provider==='flux'?msg.output?.data?.[0]:msg.output?.data?.[0]?.[0]?.image;break outer;}
  }}}finally{await reader.cancel().catch(()=>{});}
- if(!output)throw Error('Qwen returned no usable image. Import a combined reference instead.');
+ if(!output)throw Error(editor.label+' returned no usable image. Import a combined reference instead.');
  const media=safeMediaFile(output,origin),response=await fetcher(media,{headers,signal,credentials:'omit',redirect:'error'});
  if(!response.ok)throw Error('Combined image could not be downloaded.');
- const blob=await response.blob();if(blob.size<1000||blob.size>12000000||!/^image\/(jpeg|png|webp)$/.test(blob.type))throw Error('Qwen returned an invalid image.');
+ const blob=await response.blob();if(blob.size<1000||blob.size>12000000||!/^image\/(jpeg|png|webp)$/.test(blob.type))throw Error(editor.label+' returned an invalid image.');
  return blob;
 }

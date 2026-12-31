@@ -14,14 +14,15 @@ export function makeBrief(v,hasModel=false){
  if(hasModel&&v.consent!==true&&v.consent!=='on')throw Error('Confirm you have permission to use the model image in commercial AI-generated content.');
  const hooks={'Creator / lifestyle':'Meet ','Unboxing':'Unbox ','Product demo':'Take a closer look at ','Cinematic product':'Discover '};
  const narration=[hooks[style]+product+'.','Here are the details.',benefit,cta];
- return {product,benefit,cta,audience,style,hasModel,consent:hasModel?true:false,narration};
+ const modelPlacement=hasModel&&v.modelPlacement==='hook'?'hook':'firstTwo';
+ return {product,benefit,cta,audience,style,hasModel,modelPlacement,consent:hasModel?true:false,narration};
 }
 export function makePlan(brief,lines=brief.narration){
  if(!Array.isArray(lines)||lines.length!==4)throw Error('Provide four voiceover lines.');
  return SCENES.map((s,i)=>{
   const narration=field(lines[i],s.name+' narration',90);
   if(words(narration)>14)throw Error(s.name+' narration is too long for five seconds (maximum 14 words).');
-  return {...s,narration,refs:i<2&&brief.hasModel?['product','model']:['product']};
+  return {...s,narration,refs:i<(brief.modelPlacement==='hook'?1:2)&&brief.hasModel?['product','model']:['product']};
  });
 }
 export function validateJob(job){

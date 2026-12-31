@@ -65,3 +65,9 @@
 
 - [x] Actual Twilio one-time Sandbox owner delivery checked to read status (one message, no bulk campaign)
 - [ ] Qwen Fast combined-reference runtime failed; verify model fidelity when free GPU capacity permits or use authorized imported reference
+
+## Quota-aware UGC
+- [x] Flexible true-duration composition, full length validation, presenter hook-only or two-shot options and duration-aligned narration
+- [x] FLUX.2 Klein 4B official multi-reference adapter; mocked protocol tests (live generation pending)
+- [x] Sequential batch generation stops on provider errors; no automatic retries, no paid compute
+- [x] 63 JavaScript tests passed
