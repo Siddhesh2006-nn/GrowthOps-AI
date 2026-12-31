@@ -33,3 +33,8 @@ Both workers are published; the owner has subsequently configured verified Gmail
 
 ### Actual approved-template delivery verification
 Read-only n8n execution 45044 matched the independently authorized single owner Sandbox template dispatched through the GrowthOps dashboard. Provider state: read; no error. The delivery ledger was reconciled without resending. [Sanitized outcome](whatsapp-template-qa-result.json). No bulk or production message.
+
+## Daily owner reporting
+[Published daily owner digest](https://siddhesh.n8ns.host/workflow/9HYni3x8iGylzusx) · [Importable credential-free export](daily-owner-digest.json). Private daily snapshot scheduled at 20:00 IST via Supabase cron. Verified owner-only Gmail digest is opt-in; external email not enabled during QA.
+
+[Reporting security QA workflow](https://siddhesh.n8ns.host/workflow/AhGA22iaN0ZkpEBB) · [QA export](reporting-security-qa.json) · [Execution 45606: five checks passed, zero messages](reporting-qa-result.json). See [reporting setup](../docs/REPORTING.md).

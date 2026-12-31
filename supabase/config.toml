@@ -1,2 +1,5 @@
 [functions.growthops-outreach]
 verify_jwt = false
+
+[functions.growthops-reporting]
+verify_jwt = false

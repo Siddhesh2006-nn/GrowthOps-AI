@@ -135,3 +135,9 @@ Ran [the rollback-only QA script](../supabase/qa_owner_isolation.sql) against th
 
 ### 31 December — genuine model-and-product motion draft
 Two separately uploaded fictional images reached VACE, which failed with GPU runtime error; Qwen likewise failed. A separately generated combined reference was imported and approved, then the live Creative Studio requested Wan 2.2 Fast. Five-second generation was rejected for quota; the smaller two-second request succeeded. The original downloaded H.264 clip is 480×832, 16 fps, 2.0625 seconds, silent. Visual inspection shows the presenter lifting the olive tumbler toward the camera (not a still zoom). SHA-256: `48d7864834004db31c771063b4e479a3a6ab852de25e5d84f3275e64cbd172c7`. This proves the imported-reference motion path, not automatic two-photo composition or a completed new twenty-second ad. Temporary public-only HF token revoked.
+
+### Daily reports and media vault — 31 December 2026
+- Applied reporting migrations 005/006 and deployed reporting Edge Function v2. Generated one private snapshot without sending; 8 rollback-only summary and permission assertions passed. Rollback-only one-use claim/ack replay assertions passed.
+- n8n security QA execution **45606** passed 5 checks (200, 403, 403, 403, 500 fail-closed rejection); no provider messages. [Sanitized result](../workflows/reporting-qa-result.json). The production digest worker is published; sending remains disabled pending owner opt-in.
+- Scheduled private snapshot at 20:00 IST with Postgres cron. Storage migration 007 installed a private 20 MB media bucket and authenticated owner-folder read/insert/delete policies, no overwrite policy. File validation and path traversal tests pass.
+- 69 JavaScript tests passed. Authenticated live file upload and the first real daily email delivery have not been verified; no actual media or report payload is included in public proof.

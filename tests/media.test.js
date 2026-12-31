@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {mediaObjectName,mediaDisplay,mediaPath} from '../public/media.js';
+test('vault permits only approved mimetypes and bounded immutable object names',()=>{let x=mediaObjectName(new Blob([new Uint8Array(1024)],{type:'video/mp4'}),'../../My ad.mp4');assert.equal(x.mime,'video/mp4');assert.equal(mediaDisplay(x.name),'My-ad.mp4');assert.throws(()=>mediaObjectName(new Blob([new Uint8Array(1024)],{type:'text/html'}),'script.html'));assert.throws(()=>mediaObjectName({type:'video/mp4',size:22000000}));});
+test('vault path blocks traversal and malformed object names',()=>{const id='00000000-1111-2222-3333-444444444444';assert.equal(mediaPath(id,'file.mp4'),id+'/file.mp4');for(const n of ['../file.mp4','other/file.mp4','file.html','https://x/a.mp4'])assert.throws(()=>mediaPath(id,n));});

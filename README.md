@@ -24,7 +24,8 @@ Open http://127.0.0.1:3000. A synthetic demo is available without signing in. To
 4. **Creative Studio:** upload a product photo and an optional authorized adult model photo, build four editable narration scenes, render using a configured GPU worker or export the job, import the finished MP4 and save the brief for review. [UGC setup](docs/UGC-STUDIO.md).
 5. **Approvals:** submit the draft, approve the current version or request changes. An edited creative always returns to Draft.
 6. **Leads:** add a lead, score declared intent and budget readiness; update the status.
-7. **Reports:** filter by client and export CSV. 
+7. **Reports:** filter by client, export CSV, view the automated private daily snapshot and optionally enable the verified owner-only digest at 8 PM IST. [Reporting guide](docs/REPORTING.md).
+   **Media vault:** explicitly save finished ads or authorized reference images in private storage; preview/download/delete after sign-in. [Media guide](docs/MEDIA-VAULT.md). 
 8. **Outreach Hub:** create Gmail, Twilio Sandbox or Instagram/Manychat campaigns. Review an opt-in CSV, approve, simulate, and confirm owner-only sending once configured. [Read the setup and delivery guide](docs/OUTREACH.md).
 9. **Automation runs:** review workflow events; configure thresholds in Settings.
 

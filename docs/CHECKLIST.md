@@ -71,3 +71,13 @@
 - [x] FLUX.2 Klein 4B official multi-reference adapter; mocked protocol tests (live generation pending)
 - [x] Sequential batch generation stops on provider errors; no automatic retries, no paid compute
 - [x] 63 JavaScript tests passed
+
+## Daily reporting and media vault
+- [x] Owner-isolated 7-day daily snapshot, per-currency campaign metrics, alerts, review and lead counts.
+- [x] Scheduled private snapshot at 20:00 IST; reporting workflow published; email opt-in initially paused.
+- [x] One-use delivery ticket, single-use receipt, verified Gmail identity, fail-closed controls and audit history.
+- [x] Live database summary/authorization, replay protection and n8n security QA (no external email).
+- [x] Private Supabase bucket with authenticated owner-folder insert/read/delete only; app upload, explicit save from Studio, preview, download and requested delete.
+- [x] 69 JavaScript tests passed.
+- [ ] Owner-authorized first scheduled digest delivery and actual authenticated media upload/preview smoke test.
+- [ ] Live read-only Meta/Google Ads ingestion, eligible Instagram provider onboarding, shared team roles, automatic multi-reference full ad with genuine motion in every shot.

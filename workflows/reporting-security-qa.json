@@ -1,0 +1,243 @@
+{
+  "name": "GrowthOps | Reporting security QA",
+  "active": false,
+  "nodes": [
+    {
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "name": "Test reporting security (no send)",
+      "parameters": {},
+      "id": "5c836b31-9f77-4c89-a86f-000000000001",
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Health endpoint",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "parameters": {
+        "method": "GET",
+        "url": "https://rgwxrmbpqvxsprjwbjmq.supabase.co/functions/v1/growthops-reporting/health",
+        "authentication": "none",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "5c836b31-9f77-4c89-a86f-000000000002",
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "name": "Anonymous owner status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "parameters": {
+        "method": "GET",
+        "url": "https://rgwxrmbpqvxsprjwbjmq.supabase.co/functions/v1/growthops-reporting/status",
+        "authentication": "none",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "5c836b31-9f77-4c89-a86f-000000000003",
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "name": "Reject fake ticket",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "parameters": {
+        "method": "POST",
+        "url": "https://rgwxrmbpqvxsprjwbjmq.supabase.co/functions/v1/growthops-reporting/redeem",
+        "authentication": "none",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\"ticket\":\"0000000000000000000000000000000000000000000000000000000000000000\"}",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "5c836b31-9f77-4c89-a86f-000000000004",
+      "position": [
+        720,
+        0
+      ]
+    },
+    {
+      "name": "Reject fake acknowledgement",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "parameters": {
+        "method": "POST",
+        "url": "https://rgwxrmbpqvxsprjwbjmq.supabase.co/functions/v1/growthops-reporting/ack",
+        "authentication": "none",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\"ack\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"status\":\"accepted\"}",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "5c836b31-9f77-4c89-a86f-000000000005",
+      "position": [
+        960,
+        0
+      ]
+    },
+    {
+      "name": "Reject fake webhook request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "parameters": {
+        "method": "POST",
+        "url": "https://siddhesh.n8ns.host/webhook/growthops-owner-digest-v1",
+        "authentication": "none",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\"ticket\":\"0000000000000000000000000000000000000000000000000000000000000000\"}",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "5c836b31-9f77-4c89-a86f-000000000006",
+      "position": [
+        1200,
+        0
+      ]
+    },
+    {
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "name": "Verify five fail-closed checks",
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const nodes=['Health endpoint','Anonymous owner status','Reject fake ticket','Reject fake acknowledgement','Reject fake webhook request'];const status=nodes.map(n=>$(n).first().json.statusCode);if(status[0]!==200||!status.slice(1,4).every(s=>s===403)||![400,403,500].includes(status[4]))throw Error('Unexpected security response '+JSON.stringify(status));return [{json:{assertions:5,success:true,statusCodes:status,externalMessages:0}}];"
+      },
+      "id": "5c836b31-9f77-4c89-a86f-000000000007",
+      "position": [
+        1440,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Test reporting security (no send)": {
+      "main": [
+        [
+          {
+            "node": "Health endpoint",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Health endpoint": {
+      "main": [
+        [
+          {
+            "node": "Anonymous owner status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anonymous owner status": {
+      "main": [
+        [
+          {
+            "node": "Reject fake ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reject fake ticket": {
+      "main": [
+        [
+          {
+            "node": "Reject fake acknowledgement",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reject fake acknowledgement": {
+      "main": [
+        [
+          {
+            "node": "Reject fake webhook request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reject fake webhook request": {
+      "main": [
+        [
+          {
+            "node": "Verify five fail-closed checks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false
+  }
+}

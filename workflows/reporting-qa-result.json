@@ -1,0 +1,30 @@
+{
+  "executionId": "45606",
+  "workflowId": "AhGA22iaN0ZkpEBB",
+  "status": "success",
+  "checks": [
+    {
+      "name": "health",
+      "http": 200
+    },
+    {
+      "name": "anonymous controls rejected",
+      "http": 403
+    },
+    {
+      "name": "fake ticket rejected",
+      "http": 403
+    },
+    {
+      "name": "fake receipt rejected",
+      "http": 403
+    },
+    {
+      "name": "fake webhook cannot send",
+      "http": 500
+    }
+  ],
+  "assertions": 5,
+  "externalMessages": 0,
+  "notes": "500 is the n8n fail-closed execution error, not an attempted provider send."
+}

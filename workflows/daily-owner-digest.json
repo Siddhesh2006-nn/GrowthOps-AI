@@ -1,0 +1,261 @@
+{
+  "name": "GrowthOps | Daily owner digest",
+  "active": false,
+  "nodes": [
+    {
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "name": "Receive scheduled ticket",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "growthops-owner-digest-v1",
+        "authentication": "none",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson"
+      },
+      "id": "5c836b31-9f77-4c89-a86f-000000000001",
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "name": "Redeem one-use report ticket",
+      "parameters": {
+        "method": "POST",
+        "url": "https://rgwxrmbpqvxsprjwbjmq.supabase.co/functions/v1/growthops-reporting/redeem",
+        "authentication": "none",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ticket:$json.body.ticket}) }}",
+        "options": {
+          "timeout": 10000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "5c836b31-9f77-4c89-a86f-000000000002",
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "name": "Validate authorized MIME and receipt",
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const x=$input.first().json;if(typeof x.sender!=='string'||typeof x.raw!=='string'||!/^[A-Za-z0-9_-]+$/.test(x.raw)||typeof x.ack!=='string'||!/^[a-f0-9]{64}$/.test(x.ack))throw Error('Invalid report capability');return [{json:{sender:x.sender,raw:x.raw,ack:x.ack}}];"
+      },
+      "id": "5c836b31-9f77-4c89-a86f-000000000003",
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "name": "Verify actual Gmail account",
+      "parameters": {
+        "method": "GET",
+        "url": "https://gmail.googleapis.com/gmail/v1/users/me/profile",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "gmailOAuth2",
+        "options": {
+          "timeout": 10000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "5c836b31-9f77-4c89-a86f-000000000004",
+      "position": [
+        720,
+        0
+      ]
+    },
+    {
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "name": "Enforce owner-only sender",
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const x=$('Validate authorized MIME and receipt').first().json;const p=$input.first().json;if(typeof p.emailAddress!=='string'||p.emailAddress.toLowerCase()!==x.sender.toLowerCase())throw Error('Configured Gmail sender does not match verified owner');return [{json:{raw:x.raw}}];"
+      },
+      "id": "5c836b31-9f77-4c89-a86f-000000000005",
+      "position": [
+        960,
+        0
+      ]
+    },
+    {
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "name": "Send one owner daily digest",
+      "parameters": {
+        "method": "POST",
+        "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "gmailOAuth2",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({raw:$json.raw}) }}",
+        "options": {
+          "timeout": 12000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "5c836b31-9f77-4c89-a86f-000000000006",
+      "position": [
+        1200,
+        0
+      ]
+    },
+    {
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "name": "Classify provider response",
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const r=$input.first().json;const status=r.statusCode>=200&&r.statusCode<300&&typeof r.body?.id==='string'?'accepted':r.statusCode>=400&&r.statusCode<500&&r.statusCode!==429?'failed':'uncertain';return [{json:{status,ack:$('Validate authorized MIME and receipt').first().json.ack}}];"
+      },
+      "id": "5c836b31-9f77-4c89-a86f-000000000007",
+      "position": [
+        1440,
+        0
+      ]
+    },
+    {
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "name": "Record result in private report history",
+      "parameters": {
+        "method": "POST",
+        "url": "https://rgwxrmbpqvxsprjwbjmq.supabase.co/functions/v1/growthops-reporting/ack",
+        "authentication": "none",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ack:$json.ack,status:$json.status}) }}",
+        "options": {
+          "timeout": 10000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "5c836b31-9f77-4c89-a86f-000000000008",
+      "position": [
+        1680,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Receive scheduled ticket": {
+      "main": [
+        [
+          {
+            "node": "Redeem one-use report ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redeem one-use report ticket": {
+      "main": [
+        [
+          {
+            "node": "Validate authorized MIME and receipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate authorized MIME and receipt": {
+      "main": [
+        [
+          {
+            "node": "Verify actual Gmail account",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify actual Gmail account": {
+      "main": [
+        [
+          {
+            "node": "Enforce owner-only sender",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enforce owner-only sender": {
+      "main": [
+        [
+          {
+            "node": "Send one owner daily digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send one owner daily digest": {
+      "main": [
+        [
+          {
+            "node": "Classify provider response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify provider response": {
+      "main": [
+        [
+          {
+            "node": "Record result in private report history",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false
+  }
+}
