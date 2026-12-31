@@ -29,4 +29,7 @@ The workers were published in the owner's personal project with no retained exec
 ### Security validation — execution 42403
 ![Actual success screen in n8n](../docs/screenshots/v3-n8n-security-qa.jpg)
 
-Both workers are published, but real delivery remains disabled pending provider setup. These editor screenshots prove configuration, and the QA screenshot proves an actual synthetic rejection/health test, **not** delivery to any real recipient.
+Both workers are published; the owner has subsequently configured verified Gmail and the single-device Twilio Sandbox. Live dispatch remains explicitly gated by owner approval. These editor screenshots prove configuration, and the QA screenshot proves an actual synthetic rejection/health test, **not** delivery to any real recipient.
+
+### Actual approved-template delivery verification
+Read-only n8n execution 45044 matched the independently authorized single owner Sandbox template dispatched through the GrowthOps dashboard. Provider state: read; no error. The delivery ledger was reconciled without resending. [Sanitized outcome](whatsapp-template-qa-result.json). No bulk or production message.

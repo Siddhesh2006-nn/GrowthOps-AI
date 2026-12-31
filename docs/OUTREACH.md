@@ -54,3 +54,5 @@ The configured n8n workers use the user's existing credentials; import exports f
 - [Supabase Edge Function auth](https://supabase.com/docs/guides/functions/auth)
 
 Post-configuration live security QA execution 45007 passed all five synthetic assertions with zero external messages. The gateway is ready for one explicitly approved joined-device template test; it is not a production marketing sender.
+
+- Follow-up live dashboard QA (31 December): exactly one separately authorized Sandbox template was dispatched from the authenticated owner workspace after approval and simulation. The gateway correctly reserved it against duplicates and initially marked uncertainty. A read-only lookup matched the exact template and returned **read**, no error (n8n execution 45044). The single private ledger row was reconciled to accepted with its verified provider reference; no resend. Provider charge magnitude USD 0.00140. This is Sandbox-only, not bulk or production delivery.

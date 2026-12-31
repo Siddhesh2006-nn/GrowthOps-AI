@@ -8,12 +8,12 @@
 - [x] Version-aware creative approval workflow
 - [x] Lead qualification, reporting and activity history
 - [x] Browser-based video rendering code and local FFmpeg renderer
-- [x] 55 Node tests and 3 Python tests executed successfully
+- [x] 57 Node tests and 3 Python tests executed successfully
 - [x] Actual FFmpeg MP4 produced and verified
 - [x] Public GitHub repository created
 - [x] Hosted dashboard smoke test (demo mode)
 - [x] Owner registration, email verification and sign-in confirmed on Supabase Auth (private UI persistence QA separate)
-- [x] Live database role-simulation cross-owner RLS verification (rollback-only SQL QA; real browser sign-in still pending)
+- [x] Live database role-simulation cross-owner RLS verification (rollback-only SQL QA; actual owner browser sign-in confirmed later)
 - [x] Browser video capture/download verification
 - [x] Live Vercel deployment
 - [x] Manual synthetic n8n workflow created and executed successfully
@@ -32,10 +32,10 @@
 - [x] Reconnect existing Gmail OAuth and independently verify one owner inbox delivery
 - [x] Register and verify private owner account; confirm actual Auth sign-in and configure matching verified Gmail sender
 - [x] Configure the actual pre-approved Sandbox appointment template from the owner-provided Twilio Console; private database readback confirms a single allowlisted owner test device
-- [ ] Exercise the live approved-template gateway with a separately authorized single test; do not send bulk WhatsApp
+- [x] Exercise the live approved-template gateway with one separately authorized test; independently verified read status and reconciled ledger; no retry or bulk WhatsApp
 - [ ] Connect eligible professional Instagram profile through Manychat
 - [x] Actual owner authentication, database isolation and Gmail inbox delivery verified
-- [ ] Full authenticated browser CRUD and approved-batch dispatch QA (no additional sends authorized)
+- [x] Authenticated private browser client creation, contact import, campaign approval, safe simulation, single approved-batch dispatch, persistence and ledger reconciliation (no additional sends authorized)
 - [ ] Publish LinkedIn post after owner confirms readiness
 
 - [x] Alpine glass theme, original landscape asset, currency-aware chart and allocation tests
