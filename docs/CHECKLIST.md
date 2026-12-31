@@ -12,7 +12,7 @@
 - [x] Actual FFmpeg MP4 produced and verified
 - [x] Public GitHub repository created
 - [x] Hosted dashboard smoke test (demo mode)
-- [ ] Cloud authentication end-to-end test
+- [x] Owner registration, email verification and sign-in confirmed on Supabase Auth (private UI persistence QA separate)
 - [x] Live database role-simulation cross-owner RLS verification (rollback-only SQL QA; real browser sign-in still pending)
 - [x] Browser video capture/download verification
 - [x] Live Vercel deployment
@@ -30,10 +30,11 @@
 - [x] Instagram/Manychat partner setup brief
 - [x] Original current n8n screenshots and portfolio draft
 - [x] Reconnect existing Gmail OAuth and independently verify one owner inbox delivery
-- [ ] Register and verify private owner account; configure matching verified Gmail sender
-- [ ] Configure the verified joined Twilio Sandbox device and approved template in the app gateway
+- [x] Register and verify private owner account; confirm actual Auth sign-in and configure matching verified Gmail sender
+- [ ] Configure approved Sandbox template in app gateway; read-only template check found no matching record, use Twilio Console
 - [ ] Connect eligible professional Instagram profile through Manychat
-- [ ] Verify authenticated browser account flow; database isolation and Gmail inbox delivery passed
+- [x] Actual owner authentication, database isolation and Gmail inbox delivery verified
+- [ ] Full authenticated browser CRUD and approved-batch dispatch QA (no additional sends authorized)
 - [ ] Publish LinkedIn post after owner confirms readiness
 
 - [x] Alpine glass theme, original landscape asset, currency-aware chart and allocation tests
