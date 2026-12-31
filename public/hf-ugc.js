@@ -1,4 +1,4 @@
-import {FULL_TIMELINE,validateTimeline,timelineLength,sceneOffsets} from './ugc-timing.js';
+import {FULL_TIMELINE,validateTimeline,timelineLength,sceneOffsets,assertRenderCadence} from './ugc-timing.js';
 // Fixed ZeroGPU provider. No paid API, no token storage, no automatic quota retries.
 export const HF_SPACE='https://linoyts-wan2-1-vace-fast.hf.space';
 export const HF_PAGE='https://huggingface.co/spaces/linoyts/wan2-1-VACE-fast';
@@ -108,6 +108,7 @@ export async function inspectClip(blob){
 export async function composeHostedAd(clips,lines,audioFile,onProgress=()=>{},durations=FULL_TIMELINE){
  if(clips.length!==4||clips.some(c=>!c))throw Error('All four moving clips are required.');
  const timeline=sceneOffsets(durations),total=timelineLength(durations);
+ if(document.hidden)throw Error('Keep Creative Studio visible and active while assembling.');
  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw Error('Use Chrome/Edge for browser composition.');
  const canvas=document.createElement('canvas');canvas.width=720;canvas.height=1280;const ctx=canvas.getContext('2d'),stream=canvas.captureStream(24);
  const mime=['video/mp4;codecs=avc1.42001E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));
@@ -119,7 +120,7 @@ export async function composeHostedAd(clips,lines,audioFile,onProgress=()=>{},du
   const chunks=[];rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:3500000});const result=new Promise((resolve,reject)=>{rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};rec.onerror=()=>reject(Error('Recording failed.'));rec.onstop=()=>resolve(new Blob(chunks,{type:rec.mimeType}));});
   function paint(v,line){const s=Math.max(720/v.videoWidth,1280/v.videoHeight),w=v.videoWidth*s,h=v.videoHeight*s;ctx.drawImage(v,(720-w)/2,(1280-h)/2,w,h);ctx.font='bold 35px system-ui';ctx.textAlign='center';const words=line.split(/\s+/),rows=[];let curr='';for(const word of words){const next=(curr+' '+word).trim();if(ctx.measureText(next).width>610&&curr){rows.push(curr);curr=word;}else curr=next;}if(curr)rows.push(curr);let y=910-rows.length*44;for(const row of rows){ctx.fillStyle='rgba(0,0,0,.76)';ctx.fillRect((720-ctx.measureText(row).width)/2-12,y-36,ctx.measureText(row).width+24,44);ctx.fillStyle='#fff';ctx.fillText(row,360,y);y+=44;}ctx.font='600 23px system-ui';ctx.textAlign='left';ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(42,125,220,38);ctx.fillStyle='#fff';ctx.fillText('AI-generated ad',51,152);}
   paint(videos[0],lines[0]);rec.start(500);if(source)source.start();const started=performance.now();
-  for(let i=0;i<4;i++){const v=videos[i];await v.play();await new Promise((resolve,reject)=>{let timeout=setTimeout(()=>reject(Error('Composition timed out. Keep Studio visible.')),8000);const tick=()=>{const elapsed=performance.now()-started;paint(v,lines[i]);onProgress(Math.min(1,elapsed/(total*1000)));if(elapsed<timeline[i].end*1000){raf=requestAnimationFrame(tick);}else{clearTimeout(timeout);resolve();}};tick();});v.pause();}
+  for(let i=0;i<4;i++){const v=videos[i];await v.play();await new Promise((resolve,reject)=>{let frames=0;const timeout=setTimeout(()=>reject(Error('Composition timed out. Keep Studio visible.')),8000);const tick=()=>{try{if(document.hidden)throw Error('Studio became hidden during export. Keep this tab visible and assemble again.');const elapsed=performance.now()-started;paint(v,lines[i]);frames++;onProgress(Math.min(1,elapsed/(total*1000)));if(elapsed<timeline[i].end*1000){raf=requestAnimationFrame(tick);}else{assertRenderCadence(frames,timeline[i].duration);clearTimeout(timeout);resolve();}}catch(err){clearTimeout(timeout);reject(err);}};tick();});v.pause();}
   rec.stop();return await result;
  }finally{cancelAnimationFrame(raf);if(rec?.state==='recording')rec.stop();videos.forEach(v=>{v.pause();v.removeAttribute('src');v.load();});urls.forEach(u=>URL.revokeObjectURL(u));stream.getTracks().forEach(t=>t.stop());if(audioCtx)await audioCtx.close().catch(()=>{});}
 }

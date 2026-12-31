@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {timelineFromClips,timelineLength,validateTimeline,sceneOffsets} from '../public/ugc-timing.js';
+import {timelineFromClips,timelineLength,validateTimeline,sceneOffsets,assertRenderCadence} from '../public/ugc-timing.js';
 import {compositionReady,nextHostedScene,fluxCompositeArguments,renderCombinedReference,HF_FLUX_SPACE,safeMediaFile} from '../public/hf-ugc.js';
 import {makeBrief,makePlan,validateJob} from '../public/ugc.js';
 import {fitNarration,startNarration,RATE} from '../public/narration.js';
@@ -47,4 +47,8 @@ test('FLUX official distilled multi-reference endpoint: 10 inputs, exact output 
  return new Response(new Uint8Array(1200),{headers:{'Content-Type':'image/png'}});};
  const result=await renderCombinedReference(job,'hf_exampleToken123',()=>{},{provider:'flux',fetcher:f});assert.equal(result.type,'image/png');assert.equal(calls.length,5);
  assert.throws(()=>safeMediaFile({url:'https://evil.invalid/gradio_api/file=x'},HF_FLUX_SPACE));
+});
+
+test('composition rejects throttled real-time render cadence',()=>{
+ assert.doesNotThrow(()=>assertRenderCadence(80,5));assert.throws(()=>assertRenderCadence(6,5),/throttled/);assert.throws(()=>assertRenderCadence(1,2),/throttled/);
 });

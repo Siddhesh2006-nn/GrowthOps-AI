@@ -18,3 +18,10 @@ export function timelineFromClips(metadata,mode='full'){
 export function sceneOffsets(durations){
  let offset=0;return validateTimeline(durations).map(duration=>{const start=offset;offset+=duration;return {start,end:offset,duration};});
 }
+
+// A hidden or heavily throttled tab can silently record a 1 FPS movie.
+// Fail instead of calling a mostly frozen real-time recording a successful ad.
+export function assertRenderCadence(paintedFrames,seconds){
+ if(!Number.isInteger(paintedFrames)||!Number.isFinite(seconds)||seconds<=0||paintedFrames<Math.floor(seconds*10))
+  throw Error('Video rendering was throttled. Keep this Studio tab visible and active, close heavy tabs, then assemble again.');
+}
