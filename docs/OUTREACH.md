@@ -43,7 +43,7 @@ The configured n8n workers use the user's existing credentials; import exports f
 - Read-only provider check 42387: Twilio returned HTTP 200; Gmail OAuth failed. Neither was used to send a message. The health workflow was subsequently modified to avoid full account objects and no longer retain execution payloads.
 - Prior QA 42251 remains evidence for campaign monitoring.
 - Read-only Twilio template check execution 44874 returned HTTP 200, 16 content records and no exact Sandbox-family match. Obtain the correct pre-approved Content SID from the Sandbox Console; do not use an unrelated template.
-- 31 December: one owner-authorized WhatsApp Sandbox delivery test reached read status (executions 43882, 43884, 43886); manually tested only, no bulk campaign. The separate send node was disabled. A 201 response without a parsed message ID must remain uncertain in the gateway; never blind-retry. Approved template Content SID and owner configuration still required.
+- 31 December: one owner-authorized WhatsApp Sandbox delivery test reached read status (executions 43882, 43884, 43886); manually tested only, no bulk campaign. The separate send node was disabled. A 201 response without a parsed message ID must remain uncertain in the gateway; never blind-retry. The approved appointment-template configuration was subsequently completed from the owner’s actual Twilio Console. It remains Sandbox-only and limited to the one allowlisted owner test device. No additional live send was made during configuration.
 - Gmail test execution 43864 returned invalid OAuth before delivery; after owner reauthorization, execution 43897 succeeded and an independent inbox search confirmed the exact message. The one-time test send node was disabled; the gateway was subsequently enabled only after the owner verified and signed in, with the matching sender. No campaign was dispatched.
 
 ## Provider documentation
@@ -52,3 +52,5 @@ The configured n8n workers use the user's existing credentials; import exports f
 - [Twilio WhatsApp Sandbox](https://www.twilio.com/docs/whatsapp/sandbox)
 - [Manychat help](https://help.manychat.com/) — Instagram comments and messaging eligibility
 - [Supabase Edge Function auth](https://supabase.com/docs/guides/functions/auth)
+
+Post-configuration live security QA execution 45007 passed all five synthetic assertions with zero external messages. The gateway is ready for one explicitly approved joined-device template test; it is not a production marketing sender.

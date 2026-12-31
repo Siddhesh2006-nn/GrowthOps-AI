@@ -1,0 +1,36 @@
+{
+  "executionId": "45007",
+  "startedAt": "2026-12-31T06:30:06.460Z",
+  "stoppedAt": "2026-12-31T06:30:14.443Z",
+  "status": "success",
+  "checks": [
+    {
+      "check": "Gateway health",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Anonymous owner controls",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "Invalid dispatch ticket",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "Gmail webhook rejects fake ticket",
+      "status": 500,
+      "passed": true
+    },
+    {
+      "check": "Twilio webhook rejects fake ticket",
+      "status": 500,
+      "passed": true
+    }
+  ],
+  "passed": 5,
+  "externalMessages": 0,
+  "label": "Synthetic invalid-ticket QA"
+}

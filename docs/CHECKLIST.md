@@ -8,7 +8,7 @@
 - [x] Version-aware creative approval workflow
 - [x] Lead qualification, reporting and activity history
 - [x] Browser-based video rendering code and local FFmpeg renderer
-- [x] 54 Node tests and 3 Python tests executed successfully
+- [x] 55 Node tests and 3 Python tests executed successfully
 - [x] Actual FFmpeg MP4 produced and verified
 - [x] Public GitHub repository created
 - [x] Hosted dashboard smoke test (demo mode)
@@ -31,7 +31,8 @@
 - [x] Original current n8n screenshots and portfolio draft
 - [x] Reconnect existing Gmail OAuth and independently verify one owner inbox delivery
 - [x] Register and verify private owner account; confirm actual Auth sign-in and configure matching verified Gmail sender
-- [ ] Configure approved Sandbox template in app gateway; read-only template check found no matching record, use Twilio Console
+- [x] Configure the actual pre-approved Sandbox appointment template from the owner-provided Twilio Console; private database readback confirms a single allowlisted owner test device
+- [ ] Exercise the live approved-template gateway with a separately authorized single test; do not send bulk WhatsApp
 - [ ] Connect eligible professional Instagram profile through Manychat
 - [x] Actual owner authentication, database isolation and Gmail inbox delivery verified
 - [ ] Full authenticated browser CRUD and approved-batch dispatch QA (no additional sends authorized)

@@ -72,7 +72,7 @@ Deno.serve(async(req:Request)=>{
    const values=fields.map((_,i)=>String(b.variables?.[String(i+1)]??'').trim());
    if(values.some(v=>!v||v.length>100||/[\r\n]/.test(v)))return response(400,{error:'Enter all test template variables (max 100 characters each).'});
    const variables=Object.fromEntries(values.map((v,i)=>[String(i+1),v]));
-   const preview=b.template==='appointment'?'Your appointment is coming up on '+values[0]+' at '+values[1]:b.template==='order'?'Your '+values[0]+' order of '+values[1]+' has shipped and should be delivered on '+values[2]+'. Details: '+values[3]:'Your '+values[0]+' code is '+values[1];
+   const preview=b.template==='appointment'?'Your appointment is coming up on '+values[0]+' at '+values[1]+'. If you need to change it, please reply back and let us know.':b.template==='order'?'Your '+values[0]+' order of '+values[1]+' has shipped and should be delivered on '+values[2]+'. Details: '+values[3]:'Your '+values[0]+' code is '+values[1];
    await db('outreach_configuration?id=eq.true','PATCH',{sandbox_recipients:phones,sandbox_template_sid:b.sid,sandbox_template_preview:preview,sandbox_template_variables:variables,whatsapp_enabled:true},'return=minimal');
    return response(200,{ok:true});
   }

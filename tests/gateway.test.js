@@ -20,3 +20,22 @@ test('invalid ticket malformed shape fails before any DB or provider request',as
 test('unknown valid-shape ticket fails after a single claim RPC',async()=>{calls=[];assert.equal((await req('redeem','POST',{ticket:'0'.repeat(64),channel:'Gmail'})).status,403);assert.equal(calls.length,1);assert.match(calls[0].url,/claim_outreach_ticket/);assert.notEqual(JSON.parse(calls[0].opts.body).p_hash,'0'.repeat(64));});
 test('send needs explicit confirmation; disabled provider blocks even approved campaign',async()=>{assert.equal((await req('send','POST',{campaignId:'22222222-2222-4222-8222-222222222222'},'owner-token')).status,400);assert.equal((await req('send','POST',{campaignId:'22222222-2222-4222-8222-222222222222',confirm:'SEND APPROVED BATCH'},'owner-token')).status,409);});
 test('sandbox setup cannot enable arbitrary recipients or custom unknown template',async()=>{assert.equal((await req('configure-sandbox','POST',{confirm:true,recipients:'nonsense',sid:'HX'+'0'.repeat(32),template:'arbitrary'},'owner-token')).status,400);});
+
+test('Sandbox appointment setup stores the complete provider preview without dispatching',async()=>{
+  cfg={owner_email:'owner@example.test',gmail_enabled:false,whatsapp_enabled:false,twilio_account_sid:'AC'+'a'.repeat(32),whatsapp_webhook:'https://worker.example.test/webhook/sandbox'};
+  calls=[];
+  const variables={"1":"Sample date (QA only)","2":"Sample time (QA only)"};
+  const sid='HX'+'b'.repeat(32);
+  const r=await req('configure-sandbox','POST',{confirm:true,recipients:'+15005550006',sid,template:'appointment',variables},'owner-token');
+  assert.equal(r.status,200);
+  const patch=calls.find(c=>c.opts.method==='PATCH');
+  assert.ok(patch);
+  const stored=JSON.parse(patch.opts.body);
+  assert.equal(stored.sandbox_template_preview,'Your appointment is coming up on Sample date (QA only) at Sample time (QA only). If you need to change it, please reply back and let us know.');
+  assert.deepEqual(stored.sandbox_template_variables,variables);
+  assert.equal(stored.sandbox_template_sid,sid);
+  assert.deepEqual(stored.sandbox_recipients,['+15005550006']);
+  assert.equal(stored.whatsapp_enabled,true);
+  assert.equal(calls.length,3);
+  assert.ok(calls.every(c=>c.url.startsWith(root)));
+});
