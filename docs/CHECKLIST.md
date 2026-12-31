@@ -81,3 +81,13 @@
 - [x] 69 JavaScript tests passed.
 - [ ] Owner-authorized first scheduled digest delivery and actual authenticated media upload/preview smoke test.
 - [ ] Live read-only Meta/Google Ads ingestion, eligible Instagram provider onboarding, shared team roles, automatic multi-reference full ad with genuine motion in every shot.
+
+## Instagram, scoped teams and ad reporting
+- [x] Approved Instagram campaign public contact form, explicit request consent, rate limit and case-insensitive deduplication.
+- [x] Private inbox, preview/link copy, pause, CRM import without marketing consent.
+- [x] Verified-email, per-client read-only report grant/revoke and shared-report dashboard.
+- [x] Meta daily Insights and Google Ads GAQL read-only CLI plus provider fixtures and import.
+- [x] 75 JS tests, live rollback-only database test and live n8n six-assertion security checks.
+- [ ] Actual Manychat trigger attached and activated with owner consent; real inbound lead QA.
+- [ ] Two verified test accounts for authenticated live team grant, access and revoke test.
+- [ ] Actual Meta/Google authorized account read, scheduled ingestion; broader team editor/reviewer roles.

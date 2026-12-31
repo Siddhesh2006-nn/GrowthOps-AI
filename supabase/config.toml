@@ -3,3 +3,6 @@ verify_jwt = false
 
 [functions.growthops-reporting]
 verify_jwt = false
+
+[functions.growthops-connections]
+verify_jwt = false

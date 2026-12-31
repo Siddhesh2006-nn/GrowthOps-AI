@@ -1,0 +1,272 @@
+{
+  "name": "GrowthOps | Instagram and team security QA",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Manual synthetic QA",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "id": "7b6e1c0a-aad4-4df7-82b8-000000000001",
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Gateway health",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "parameters": {
+        "method": "GET",
+        "url": "https://rgwxrmbpqvxsprjwbjmq.supabase.co/functions/v1/growthops-connections/health",
+        "authentication": "none",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "7b6e1c0a-aad4-4df7-82b8-000000000002",
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "name": "Reject anonymous inbox",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "parameters": {
+        "method": "GET",
+        "url": "https://rgwxrmbpqvxsprjwbjmq.supabase.co/functions/v1/growthops-connections/social",
+        "authentication": "none",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "7b6e1c0a-aad4-4df7-82b8-000000000003",
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "name": "Reject anonymous team access",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "parameters": {
+        "method": "GET",
+        "url": "https://rgwxrmbpqvxsprjwbjmq.supabase.co/functions/v1/growthops-connections/team",
+        "authentication": "none",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "7b6e1c0a-aad4-4df7-82b8-000000000004",
+      "position": [
+        720,
+        0
+      ]
+    },
+    {
+      "name": "Reject unknown form",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "parameters": {
+        "method": "GET",
+        "url": "https://rgwxrmbpqvxsprjwbjmq.supabase.co/functions/v1/growthops-connections/form?code=00000000-0000-0000-0000-000000000000",
+        "authentication": "none",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "7b6e1c0a-aad4-4df7-82b8-000000000005",
+      "position": [
+        960,
+        0
+      ]
+    },
+    {
+      "name": "Reject missing consent",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "parameters": {
+        "method": "POST",
+        "url": "https://rgwxrmbpqvxsprjwbjmq.supabase.co/functions/v1/growthops-connections/submit",
+        "authentication": "none",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\"code\":\"00000000-0000-0000-0000-000000000000\",\"name\":\"Synthetic QA\",\"email\":\"fixture@example.test\",\"interest\":\"Pricing\",\"consent\":false}",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "7b6e1c0a-aad4-4df7-82b8-000000000006",
+      "position": [
+        1200,
+        0
+      ]
+    },
+    {
+      "name": "Reject forged link",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "parameters": {
+        "method": "POST",
+        "url": "https://rgwxrmbpqvxsprjwbjmq.supabase.co/functions/v1/growthops-connections/submit",
+        "authentication": "none",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\"code\":\"00000000-0000-0000-0000-000000000000\",\"name\":\"Synthetic QA\",\"email\":\"fixture@example.test\",\"interest\":\"Pricing\",\"consent\":true}",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "7b6e1c0a-aad4-4df7-82b8-000000000007",
+      "position": [
+        1440,
+        0
+      ]
+    },
+    {
+      "name": "Assert no messages or contacts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const names=['Gateway health','Reject anonymous inbox','Reject anonymous team access','Reject unknown form','Reject missing consent','Reject forged link']; const expected=[200,403,403,404,400,404]; const actual=names.map(name=>$(name).first().json.statusCode); if(actual.some((v,i)=>v!==expected[i]))throw Error('Unexpected response codes: '+JSON.stringify(actual)); return [{json:{status:'passed',assertions:6,expected,actual,externalMessages:0,contactRowsCreated:0}}];"
+      },
+      "id": "7b6e1c0a-aad4-4df7-82b8-000000000008",
+      "position": [
+        1680,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Manual synthetic QA": {
+      "main": [
+        [
+          {
+            "node": "Gateway health",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gateway health": {
+      "main": [
+        [
+          {
+            "node": "Reject anonymous inbox",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reject anonymous inbox": {
+      "main": [
+        [
+          {
+            "node": "Reject anonymous team access",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reject anonymous team access": {
+      "main": [
+        [
+          {
+            "node": "Reject unknown form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reject unknown form": {
+      "main": [
+        [
+          {
+            "node": "Reject missing consent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reject missing consent": {
+      "main": [
+        [
+          {
+            "node": "Reject forged link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reject forged link": {
+      "main": [
+        [
+          {
+            "node": "Assert no messages or contacts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

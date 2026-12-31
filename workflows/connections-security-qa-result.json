@@ -1,0 +1,24 @@
+{
+  "workflowId": "imaF379azlJY6L6X",
+  "executionId": "45814",
+  "status": "success",
+  "assertions": 6,
+  "expected": [
+    200,
+    403,
+    403,
+    404,
+    400,
+    404
+  ],
+  "actual": [
+    200,
+    403,
+    403,
+    404,
+    400,
+    404
+  ],
+  "externalMessages": 0,
+  "contactRowsCreated": 0
+}

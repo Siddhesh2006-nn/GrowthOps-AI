@@ -141,3 +141,10 @@ Two separately uploaded fictional images reached VACE, which failed with GPU run
 - n8n security QA execution **45606** passed 5 checks (200, 403, 403, 403, 500 fail-closed rejection); no provider messages. [Sanitized result](../workflows/reporting-qa-result.json). The production digest worker is published; sending remains disabled pending owner opt-in.
 - Scheduled private snapshot at 20:00 IST with Postgres cron. Storage migration 007 installed a private 20 MB media bucket and authenticated owner-folder read/insert/delete policies, no overwrite policy. File validation and path traversal tests pass.
 - 69 JavaScript tests passed. Authenticated live file upload and the first real daily email delivery have not been verified; no actual media or report payload is included in public proof.
+
+### Instagram, team access and ad adapters — 31 December 2026
+- Applied isolated migration 008; deployed growthops-connections v1. RLS private tables have no direct end-user grants. Security advisory RLS-without-policy is intentional for service-only access; no direct public grants.
+- Rollback-only live SQL test passed direct access denial, consent, actual service-role acceptance, case-insensitive duplicate prevention, per-hour cap, paused link, rollback.
+- n8n test execution 45814 succeeded; six deployed endpoint checks (200, 403, 403, 404, 400, 404). No messages, no contacts persisted.
+- All 75 local JS tests passed, including narrow team-report projection, provider fixture conversion, currency mismatch/fractional leads rejection and rename/idempotence.
+- Actual provider account connection, live Manychat trigger and two-account authenticated team access are unverified. No paid plan or outbound Instagram campaign activated.

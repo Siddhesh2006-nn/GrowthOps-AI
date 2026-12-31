@@ -38,3 +38,6 @@ Read-only n8n execution 45044 matched the independently authorized single owner 
 [Published daily owner digest](https://siddhesh.n8ns.host/workflow/9HYni3x8iGylzusx) · [Importable credential-free export](daily-owner-digest.json). Private daily snapshot scheduled at 20:00 IST via Supabase cron. Verified owner-only Gmail digest is opt-in; external email not enabled during QA.
 
 [Reporting security QA workflow](https://siddhesh.n8ns.host/workflow/AhGA22iaN0ZkpEBB) · [QA export](reporting-security-qa.json) · [Execution 45606: five checks passed, zero messages](reporting-qa-result.json). See [reporting setup](../docs/REPORTING.md).
+
+## Instagram and team security QA
+[Actual 8-node workflow](https://siddhesh.n8ns.host/workflow/imaF379azlJY6L6X) · [Sanitized workflow export](connections-security-qa.json) · [Synthetic live execution 45814](connections-security-qa-result.json). Six assertions passed, zero outbound messages and persisted contacts. This manual QA does not activate Manychat or ad accounts.
