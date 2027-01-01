@@ -1,4 +1,4 @@
-import {UUID,emailValid,captureInput,approvedLink,sharedReport} from './logic.mjs';
+import {UUID,emailValid,captureInput,approvedLink,publicForm,sharedReport} from './logic.mjs';
 const root=Deno.env.get('SUPABASE_URL')!;
 const key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS')||'{}').default;
 const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, apikey, content-type','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'};
@@ -18,13 +18,12 @@ Deno.serve(async req=>{
  try{
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
  const u=new URL(req.url),path=u.pathname.split('/').filter(Boolean).at(-1),code=u.searchParams.get('code');
- if(path==='health'&&req.method==='GET')return json(200,{service:'growthops-connections',version:1});
+ if(path==='health'&&req.method==='GET')return json(200,{service:'growthops-connections',version:2});
  if(path==='form'&&req.method==='GET'){
   if(!id(code))return json(404,{error:'Link unavailable'});
-  const [l]=await db('growthops_social_links?code=eq.'+eq(code)+'&enabled=eq.true&select=owner_id,campaign_id,client_id,title,business');
+  const [l]=await db('growthops_social_links?code=eq.'+eq(code)+'&enabled=eq.true&select=owner_id,campaign_id,client_id,title,business,kind');
   if(!l)return json(404,{error:'Link unavailable'});
-  try{approvedLink(await workspace(l.owner_id),l.campaign_id);}catch{return json(404,{error:'Link unavailable'});}
-  return json(200,{title:l.title,business:l.business});
+  try{return json(200,publicForm(await workspace(l.owner_id),l));}catch{return json(404,{error:'Link unavailable'});}
  }
  if(path==='submit'&&req.method==='POST'){
   let v;try{v=captureInput(await body(req));}catch{return json(400,{error:'Valid contact details and explicit consent are required'});}
@@ -34,7 +33,7 @@ Deno.serve(async req=>{
  const actor=await verified(req);if(!actor)return json(403,{error:'Verified account required'});
  const owner=actor.id;
  if(path==='social'&&req.method==='GET'){
-   const links=await db('growthops_social_links?owner_id=eq.'+eq(owner)+'&select=code,campaign_id,client_id,title,business,enabled,created_at&order=created_at.desc&limit=100');
+   const links=await db('growthops_social_links?owner_id=eq.'+eq(owner)+'&select=code,campaign_id,client_id,title,business,kind,enabled,created_at&order=created_at.desc&limit=100');
    let inbox=[];if(links.length){const codes=links.map((x:{code:string})=>x.code).join(',');inbox=await db('growthops_social_inbox?code=in.('+codes+')&select=id,code,name,email,interest,consent_at,status&order=consent_at.desc&limit=200');}
    return json(200,{links,inbox});
  }
@@ -43,6 +42,15 @@ Deno.serve(async req=>{
   let v;try{v=approvedLink(await workspace(owner),b.campaignId);}catch{return json(400,{error:'Approve an Instagram campaign first'});}
   const rows=await db('growthops_social_links?on_conflict=owner_id,campaign_id','POST',{...v,owner_id:owner,enabled:true},'resolution=merge-duplicates,return=representation');
   return json(200,{code:rows[0].code});
+ }
+ if(path==='resume-standalone'&&req.method==='POST'){
+  const b=await body(req);if(!id(b.code))return json(400,{error:'Invalid link'});
+  const filter='growthops_social_links?owner_id=eq.'+eq(owner)+'&kind=eq.standalone&code=eq.'+eq(b.code);
+  const [link]=await db(filter);
+  if(!link)return json(404,{error:'Not found'});
+  try{publicForm(await workspace(owner),link);}catch{return json(409,{error:'Check the client name before resuming'});}
+  const rows=await db(filter,'PATCH',{enabled:true});
+  return rows.length?json(200,{enabled:true}):json(404,{error:'Not found'});
  }
  if(path==='pause'&&req.method==='POST'){
   const b=await body(req);if(!id(b.code))return json(400,{error:'Invalid link'});

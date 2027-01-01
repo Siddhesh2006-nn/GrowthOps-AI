@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {captureInput,approvedLink,sharedReport} from '../supabase/functions/growthops-connections/logic.mjs';
+import {captureInput,approvedLink,publicForm,sharedReport} from '../supabase/functions/growthops-connections/logic.mjs';
 import {normalizeAdReport,importAdReport} from '../public/ad-connectors.js';
 import {empty} from '../public/engine.js';
 import {readFileSync} from 'node:fs';
@@ -14,3 +14,19 @@ test('team report projection contains only a selected client and excludes contac
 test('Meta adapter uses exact action types and confirms correct currency',()=>{const row=normalizeAdReport(meta(),'Meta',opts)[0];assert.equal(row.spend,'1500.00');assert.equal(row.leads,12);assert.equal(row.revenue,'4500.00');assert.throws(()=>normalizeAdReport(meta(),'Meta',{...opts,currency:'USD'}));assert.throws(()=>normalizeAdReport(meta(),'Meta',{...opts,confirm:false}));});
 test('Google adapter converts micros and rejects fractional leads',()=>{const fixture=google(),row=normalizeAdReport(fixture,'Google',opts)[0];assert.equal(row.spend,'2000.00');assert.equal(row.revenue,'5000.00');assert.equal(row.leads,10);fixture[0].results[0].metrics.conversions=3.7;assert.throws(()=>normalizeAdReport(fixture,'Google',opts));});
 test('duplicate rows rejected; reimport updates stable provider campaign id and rename',()=>{const s=state(),f=meta();assert.equal(importAdReport(s,'c1',f,'Meta',opts).inserted,1);f.data[0].campaign_name='Renamed campaign';f.data[0].spend='1600';assert.equal(importAdReport(s,'c1',f,'Meta',opts).updated,1);assert.equal(s.metrics.length,1);assert.equal(s.metrics[0].spend,160000);assert.match(s.metrics[0].campaign,/Renamed/);f.data.push({...f.data[0]});assert.throws(()=>normalizeAdReport(f,'Meta',opts));});
+
+test('direct form exposes only the title and active client name',()=>{
+ const link={kind:'standalone',client_id:'c1',business:'A',title:'Enquire',owner_id:'private',campaign_id:'standalone:c1'};
+ assert.deepEqual(publicForm(state(),link),{title:'Enquire',business:'A'});
+ for(const bad of [{client_id:'c2'},{business:'Stale'},{kind:'unknown'}]){
+  assert.throws(()=>publicForm(state(),{...link,...bad}));
+ }
+});
+test('draft Instagram and cross-client links stay unavailable',()=>{
+ const link={kind:'instagram',client_id:'c1',campaign_id:'approved',business:'A',title:'Offer'};
+ assert.equal(publicForm(state(),link).title,'Offer');
+ assert.throws(()=>publicForm(state(),{...link,campaign_id:'draft'}));
+ assert.throws(()=>publicForm(state(),{...link,client_id:'c2'}));
+ const s=state();s.outreach.campaigns[0].id='standalone:c1';
+ assert.throws(()=>approvedLink(s,'standalone:c1'));
+});

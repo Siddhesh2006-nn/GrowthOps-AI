@@ -8,6 +8,7 @@ export function captureInput(b){
  return {p_code:b.code,p_name:name,p_email:email,p_interest:b.interest,p_consent:true};
 }
 export function approvedLink(state,campaignId){
+ if(typeof campaignId!=='string'||campaignId.startsWith('standalone:'))throw Error('Invalid campaign');
  const c=state?.outreach?.campaigns?.find(x=>x.id===campaignId&&x.channel==='Instagram'&&x.status==='Approved');
  const client=state?.clients?.find(x=>x.id===c?.clientId);
  if(!c||!client)throw Error('Approve an Instagram campaign first');
@@ -20,4 +21,13 @@ export function sharedReport(state,clientId){
  for(const x of rows){const key=JSON.stringify([x.platform,x.campaign]);const r=groups.get(key)||{platform:text(x.platform,40),campaign:text(x.campaign,180),spend:0,revenue:0,leads:0,impressions:0,clicks:0};for(const k of ['spend','revenue','leads','impressions','clicks'])r[k]+=n(x[k]);groups.set(key,r);}
  const totals={spend:0,revenue:0,leads:0,impressions:0,clicks:0};for(const r of groups.values())for(const k of Object.keys(totals))totals[k]+=r[k];
  return {client:text(c.name,180),currency:c.currency,metricRows:rows.length,latest:rows.map(x=>x.date).sort().at(-1)||null,totals,campaigns:[...groups.values()].sort((a,b)=>b.spend-a.spend).slice(0,100)};
+}
+
+export function publicForm(state,link){
+ if(link.kind==='standalone'){
+  if(!state?.clients?.some(c=>c.id===link.client_id&&c.name===link.business))throw Error('Client unavailable');
+ }else if(link.kind!=='instagram'||approvedLink(state,link.campaign_id).client_id!==link.client_id){
+  throw Error('Campaign unavailable');
+ }
+ return {title:link.title,business:link.business};
 }
