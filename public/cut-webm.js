@@ -53,7 +53,6 @@ export async function encodeCut({v,file,ctx,img,cta,paint,progress,ac,total}){
  }});
  const video=new VideoEncoder(handler(1)),audio=new AudioEncoder(handler(2));
  const count=Math.round(v.duration*24);
- const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  try{
   video.configure(vc);audio.configure(audioConfig);
   const left=sound.getChannelData(0),right=sound.getChannelData(sound.numberOfChannels>1?1:0);
@@ -64,21 +63,26 @@ export async function encodeCut({v,file,ctx,img,cta,paint,progress,ac,total}){
    if(audio.encodeQueueSize>50)await audio.flush();
   }
   await audio.flush();
-  v.muted=true;await v.play();
-  let last=-1,drawn=0;
-  const started=performance.now();
+  // Never race a playing element. Seek the paused local video to the exact
+  // presentation timestamp and wait for decoded pixels before encoding.
+  v.muted=true;v.pause();
+  const seek=time=>new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>finish(Error('Source frame timed out. Try another clip.')),10000);
+   const finish=error=>{
+    clearTimeout(timer);v.onseeked=null;v.onerror=null;
+    if(error)reject(error);else resolve();
+   };
+   v.onerror=()=>finish(Error('Video frame could not be read.'));
+   v.onseeked=()=>finish();
+   v.currentTime=time;
+  });
   for(let i=0;i<count+48;i++){
    if(failed)throw failed;
    if(document.hidden)throw Error('Keep Creative Studio visible while exporting.');
-   while(i<count&&!v.ended&&v.currentTime<i/24){
-    if(performance.now()-started>(total+6)*1000||v.error)throw Error('Could not play the input video.');
-    await wait(6);
-   }
    if(i<count){
-    if(v.currentTime!==last){drawn++;last=v.currentTime;}
+    if(i>0)await seek(i/24);
     paint(ctx,v,v.videoWidth,v.videoHeight);
    }else{
-    if(i===count){v.pause();if(drawn<v.duration*10)throw Error('Playback was too slow to capture the source. Close heavy tabs and try again.');}
     paint(ctx,img,img.width,img.height,cta.trim());
    }
    const frame=new VideoFrame(ctx.canvas,{timestamp:Math.round(i*1e6/24),duration:41667});
