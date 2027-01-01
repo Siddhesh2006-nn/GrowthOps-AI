@@ -108,9 +108,10 @@ export async function finishCut(file,photo,cta,progress){
    rec.onstop=ok;
   });
   paint(ctx,v,v.videoWidth,v.videoHeight);
-  rec.start();
   await v.play();
-  let frames=0,endStart,nextPaint=0;
+  const audioStart=ac.currentTime;
+  rec.start();
+  let frames=0,closing=false,nextPaint=0;
   const start=performance.now();
   await new Promise((ok,fail)=>{
    timer=setTimeout(()=>fail(Error('Export timed out. Keep the tab active.')),(total+6)*1000);
@@ -119,14 +120,22 @@ export async function finishCut(file,photo,cta,progress){
      if(failed)throw failed;
      if(document.hidden||v.error||ac.state!=='running')throw Error('Playback stopped. Keep the tab visible and try again.');
      const now=performance.now();
-     if(!v.ended){paint(ctx,v,v.videoWidth,v.videoHeight);frames++;}
-     else{
-      if(endStart===undefined){assertRenderCadence(frames,v.duration);endStart=now;}
+     // Audio tracks use the audio device clock. A delayed 'ended' event must
+     // not extend the export or leave an extra frozen frame after the clip.
+     const elapsed=ac.currentTime-audioStart;
+     if(elapsed<v.duration){
+      paint(ctx,v,v.videoWidth,v.videoHeight);frames++;
+     }else{
+      if(!closing){
+       assertRenderCadence(frames,v.duration);
+       if(v.currentTime<v.duration-.35)throw Error('Video playback fell behind audio. Close heavy tabs and try again.');
+       closing=true;
+      }
       paint(ctx,img,img.width,img.height,cta.trim());
-      if(now-endStart>=2000){ok();return;}
+      if(elapsed>=total){ok();return;}
      }
      if(manual)track.requestFrame();
-     if(nextPaint%6===0)progress(Math.min(1,(now-start)/(total*1000)));
+     if(nextPaint%6===0)progress(Math.min(1,elapsed/total));
      nextPaint=Math.max(nextPaint+1,Math.floor((now-start)*24/1000)+1);
      paintTimer=setTimeout(tick,Math.max(0,start+nextPaint*1000/24-performance.now()));
     }catch(e){fail(e);}
