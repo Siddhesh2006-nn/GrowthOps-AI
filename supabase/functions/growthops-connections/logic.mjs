@@ -31,3 +31,14 @@ export function publicForm(state,link){
  }
  return {title:link.title,business:link.business};
 }
+
+export const roles=['report_viewer','creative_editor','creative_reviewer'];
+export function sharedCopy(state,grant){
+ const client=state?.clients?.find(c=>c.id===grant.client_id);
+ if(!client||!roles.slice(1).includes(grant.role))return null;
+ const items=(state.creatives||[]).filter(c=>c.clientId===client.id&&
+   (grant.role==='creative_editor'?['Draft','Changes requested'].includes(c.status):c.status==='Review'))
+   .map(c=>({id:c.id,title:c.title,version:c.version,hook:c.hook,body:c.body,cta:c.cta,status:c.status,
+    note:c.status==='Changes requested'?text(c.history?.at(-1)?.note,500):''}));
+ return {id:grant.id,role:grant.role,client:client.name,items};
+}

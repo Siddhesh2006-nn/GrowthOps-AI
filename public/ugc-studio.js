@@ -1,3 +1,4 @@
+import {finishAd} from './ad-pipeline.js';
 import {HF_PROVIDERS,HF_EDIT_PROVIDERS,HF_FLUX_PAGE,compositePrompt,renderCombinedReference,shotPrompt,renderHostedShot,inspectClip,composeHostedAd,nextHostedScene,compositionReady} from './hf-ugc.js';
 import {FULL_TIMELINE,timelineFromClips,timelineLength,sceneOffsets} from './ugc-timing.js';
 import {VOICES,startNarration} from './narration.js';
@@ -14,6 +15,8 @@ export function studioMarkup(clientOptions,privateMode=false){
  <label class="ugc-photo" for="ugcModel"><strong>Model photo (optional)</strong><img id="ugcModelThumb" alt="Model preview" hidden><span id="ugcModelLabel">Upload an authorized adult model</span><input id="ugcModel" type="file" accept="image/jpeg,image/png,image/webp"></label>
  </div>
  <button type="button" id="ugcExample" class="button subtle">Try example product</button>
+ <button type="button" id="assembleExample" class="button subtle">Build sample ad with voice</button>
+ <small>Assemble four saved Wan clips and a Kokoro voice track on this device. No token or GPU required.</small>
  <div id="ugcConsentWrap" hidden><label class="ugc-check"><input type="checkbox" name="consent">I have permission to use this adult model's likeness in an AI-generated commercial ad.</label><label>Presenter appearance<select name="modelPlacement"><option value="firstTwo">Hook + demonstration</option><option value="hook">Hook only · product for remaining shots</option></select></label></div>
  <label>Product name<input name="product" maxlength="45" placeholder="e.g. Everyday travel mug" required></label>
  <label>Verified product benefit<textarea name="benefit" maxlength="85" placeholder="e.g. Double-wall stainless steel keeps the exterior comfortable" required></textarea></label>
@@ -38,7 +41,9 @@ export function studioMarkup(clientOptions,privateMode=false){
  <label id="hfApproveWrap" class="ugc-check" hidden><input type="checkbox" id="hfApproveCombined">I reviewed this combined photo and confirm it preserves the authorized likeness and actual product.</label>
  <p id="hfCombinedStatus" class="muted" role="status">No combined reference yet.</p></div>
  <label>Ad length<select id="hfLength"><option value="flexible">Flexible · use real shot lengths (6–20 sec)</option><option value="full">Full length · 20 sec (four 5-second shots)</option></select></label><label>Next shot length<select id="hfQuality"><option value="draft">2 sec · lower GPU demand</option><option value="final">5 sec · more time for motion</option></select></label><p id="hfTimeline" class="muted" role="status">Flexible mode uses short and long shots at natural speed. Narration automatically fits the finished timeline.</p>
- <div class="controls"><button id="hfNext" class="button" type="button">Generate next scene</button><button id="hfBatch" class="button subtle" type="button">Generate remaining scenes</button><button id="hfStop" class="button subtle" type="button" disabled>Stop waiting</button></div>
+ <button type="button" id="hfFinish" class="button">Create complete ad</button>
+ <p class="muted" id="hfFinishNote" role="status">Generate missing shots, fit narration and assemble the ad. Review a combined presenter photo before animation. Keep this tab open.</p>
+ <div class="controls"><button id="hfNext"  class="button" type="button">Generate next scene</button><button id="hfBatch" class="button subtle" type="button">Generate remaining scenes</button><button id="hfStop" class="button subtle" type="button" disabled>Stop waiting</button></div>
  <p class="muted"><a id="hfProviderLink" href="https://huggingface.co/spaces/zerogpu-aoti/wan2-2-fp8da-aoti-faster" target="_blank" rel="noopener noreferrer">Open Hugging Face Space</a> · token is held in this tab only, never saved or sent to GrowthOps.</p>
  <div id="hfShots" class="hf-shots"></div>
  <div class="ugc-hosted"><h3>Voiceover</h3><label>Narrator<select id="hfVoiceChoice">${Object.entries(VOICES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>
@@ -53,7 +58,9 @@ export function studioMarkup(clientOptions,privateMode=false){
  <progress id="ugcProgress" max="100" value="0" class="studio-progress"></progress><p class="muted" id="ugcStatus" role="status">Ready to export or render.</p></div>
  </section>
  <section class="panel ugc-output"><div class="panel-head"><h2>3. Preview final ad</h2><span class="tag">MP4</span></div>
- <div class="ugc-player"><video id="ugcVideo" controls playsinline hidden></video><div id="ugcEmpty"><div class="ugc-play">▶</div><strong>Finished ad appears here</strong><p>Moving scenes · voiceover · captions</p></div></div>
+ <div class="controls"><button class="button subtle small" type="button" id="samplePresenter">Presenter · 17s</button><button class="button subtle small" type="button" id="sampleProduct">Product · 20s</button></div>
+ <p id="sampleNote" class="muted">Play a finished example with sound. These examples use fictional assets.</p>
+ <div class="ugc-player"><video id="samplePlayer" controls playsinline hidden></video><video id="ugcVideo" controls playsinline hidden></video><div id="ugcEmpty"><div class="ugc-play">▶</div><strong>Finished ad appears here</strong><p>Moving scenes · voiceover · captions</p></div></div>
  <label class="ugc-import">Import finished vertical video<input type="file" accept="video/mp4,video/webm" id="ugcResult"></label>
  <p id="ugcResultNote" class="muted">Review the real scene motion, product accuracy and model likeness before approval. Narration is off-camera, not lip-synced.</p>
  <div class="controls"><button type="button" id="ugcDownload" class="button" disabled>Download video</button><button type="button" id="ugcSave" class="button subtle" disabled>Save brief for approval</button>${privateMode?'<button type="button" id="ugcVault" class="button subtle" disabled>Save video to vault</button>':''}</div>
@@ -62,8 +69,25 @@ export function studioMarkup(clientOptions,privateMode=false){
 }
 export function bindStudio({ensureClient,log,save,download,toast,setBusy,storeMedia}){
  const form=$('studioForm');let built=null,result=null,url=null,working=false,configured=false,saved=false,revision=0;let clips=[null,null,null,null],clipSources=[null,null,null,null],clipMeta=[null,null,null,null],clipUrls=[],controller=null,combined=null,voiceBlob=null,voiceUrl=null,voiceTask=null;
+ function hideExample(){
+  const v=$('samplePlayer');v.pause();v.hidden=true;v.removeAttribute('src');v.load();
+  $('ugcEmpty').hidden=!!result;$('ugcVideo').hidden=!result;
+  $('sampleNote').textContent='Play a finished example with sound. These examples use fictional assets.';
+  $('samplePresenter').textContent='Presenter · 17s';$('sampleProduct').textContent='Product · 20s';
+ }
+ for(const [button,kind] of [['samplePresenter','presenter'],['sampleProduct','product']]){
+  $(button).onclick=async()=>{
+   const player=$('samplePlayer'),same=!player.hidden&&player.dataset.kind===kind;
+   hideExample();if(same)return;
+   $('ugcVideo').pause();$('ugcVideo').hidden=true;$('ugcEmpty').hidden=true;
+   $(button).textContent='Close example';
+   $('sampleNote').textContent=kind==='presenter'?'Example · Reviewed combined reference for the opening shot, then product footage.':'Example · Four Wan motion clips with Kokoro narration.';
+   player.dataset.kind=kind;player.src='/assets/'+kind+'-ad.mp4';player.hidden=false;
+   await player.play().catch(()=>{if(!player.hidden)$('sampleNote').textContent='Select Play to start the example.'});
+  };
+ }
  const clearClips=()=>{clipUrls.forEach(x=>URL.revokeObjectURL(x));clipUrls=[];clips=[null,null,null,null];clipSources=[null,null,null,null];clipMeta=[null,null,null,null];};
- const clearOutput=()=>{result=null;saved=false;$('ugcSave').disabled=true;$('ugcDownload').disabled=true;if($('ugcVault'))$('ugcVault').disabled=true;if(url){URL.revokeObjectURL(url);url=null;}$('ugcVideo').removeAttribute('src');$('ugcVideo').load();$('ugcVideo').hidden=true;$('ugcEmpty').hidden=false;};
+ const clearOutput=()=>{result=null;hideExample();saved=false;$('ugcSave').disabled=true;$('ugcDownload').disabled=true;if($('ugcVault'))$('ugcVault').disabled=true;if(url){URL.revokeObjectURL(url);url=null;}$('ugcVideo').removeAttribute('src');$('ugcVideo').load();$('ugcVideo').hidden=true;$('ugcEmpty').hidden=false;};
  const clearVoice=()=>{voiceTask?.cancel();voiceTask=null;voiceBlob=null;if(voiceUrl)URL.revokeObjectURL(voiceUrl);voiceUrl=null;$('hfVoicePreview').removeAttribute('src');$('hfVoicePreview').load();$('hfVoicePreview').hidden=true;$('hfVoiceDownload').disabled=true;$('hfVoice').value='';$('hfVoiceStatus').textContent='Generate four timed voice lines or import your own audio.';};
 
  const mode=()=>$('hfLength').value;
@@ -88,7 +112,7 @@ export function bindStudio({ensureClient,log,save,download,toast,setBusy,storeMe
  const example=await reply.json(),file=new File([await (await fetch(example.images.product)).blob()],'example-olive-tumbler.jpg',{type:'image/jpeg'});if(!form.isConnected)return;
  const dt=new DataTransfer();dt.items.add(file);$('ugcProduct').files=dt.files;$('ugcModel').value='';$('ugcConsentWrap').hidden=true;form.elements.consent.checked=false;form.elements.modelPlacement.value='firstTwo';
  for(const [key,value] of Object.entries({product:example.brief.product,benefit:example.brief.benefit,cta:example.brief.cta,style:example.brief.style,audience:'Daily commuters'}))form.elements[key].value=value;
- invalidate();await thumbs('ugcProduct',$('ugcProduct'));await thumbs('ugcModel',$('ugcModel'));toast('Fictional example loaded. Build a storyboard.');
+ invalidate();await thumbs('ugcProduct',$('ugcProduct'));await thumbs('ugcModel',$('ugcModel'));toast('Fictional example loaded. Build a storyboard.');return true;
  }catch(e){toast(e.message,true);}finally{button.disabled=false;}};
  $('ugcProduct').addEventListener('change',()=>thumbs('ugcProduct',$('ugcProduct')));
  $('ugcModel').addEventListener('change',()=>{const f=$('ugcModel');$('ugcConsentWrap').hidden=!f.files.length;form.elements.consent.checked=false;thumbs('ugcModel',f);});
@@ -107,8 +131,8 @@ export function bindStudio({ensureClient,log,save,download,toast,setBusy,storeMe
  $('hfEditProvider').onchange=updateEditor;
  function updateProvider(){const provider=HF_PROVIDERS[$('hfProvider').value];$('hfConsent').checked=false;$('hfConsentText').textContent='I authorize sending reference images and prompts to the public Hugging Face Space '+provider.repo+'. No confidential assets. Use only a free account.';$('hfProviderLink').href=provider.page;}
  $('hfProvider').onchange=updateProvider;
- function lock(on){working=on;setBusy(on);form.querySelectorAll('input,textarea,select,button').forEach(e=>e.disabled=on);$('ugcPlan').querySelectorAll('textarea').forEach(e=>e.disabled=on);$('ugcExport').disabled=on;$('ugcRun').disabled=on||!configured;$('ugcResult').disabled=on;$('hfLength').disabled=on;$('hfCaptionOnly').disabled=on;$('hfEditProvider').disabled=on;$('hfProvider').disabled=on;$('hfQuality').disabled=on;$('hfToken').disabled=on;$('hfConsent').disabled=on;$('hfVoice').disabled=on;$('hfVoiceChoice').disabled=on;$('hfMakeVoice').disabled=on;$('hfCancelVoice').disabled=!voiceTask;$('hfVoiceDownload').disabled=on||!voiceBlob;$('hfEditConsent').disabled=on;$('hfMakeCombined').disabled=on;$('hfCopyCombined').disabled=on;$('hfCombinedFile').disabled=on;$('hfApproveCombined').disabled=on;$('hfStop').disabled=!controller;$('hfShots').querySelectorAll('button,input').forEach(e=>e.disabled=on);refreshControls();}
- async function show(blob,source,expected=undefined){if(blob.size<100||blob.size>200_000_000)throw Error('Select a valid MP4 under 200 MB');const next=URL.createObjectURL(blob),vid=$('ugcVideo');try{await new Promise((resolve,reject)=>{const timer=setTimeout(()=>{cleanup();reject(Error('Could not read video metadata'));},10000);function cleanup(){clearTimeout(timer);vid.removeEventListener('loadedmetadata',good);vid.removeEventListener('error',bad);}function good(){cleanup();if(!vid.videoWidth||vid.videoHeight<=vid.videoWidth||vid.duration<5.5||vid.duration>21||(expected!==undefined&&Math.abs(vid.duration-expected)>1))reject(Error('Expected a vertical 6–20-second ad matching its selected timeline.'));else resolve();}function bad(){cleanup();reject(Error('Video could not be played. Import a valid MP4.'));}vid.addEventListener('loadedmetadata',good);vid.addEventListener('error',bad);vid.src=next;});}catch(e){URL.revokeObjectURL(next);if(url)vid.src=url;else vid.removeAttribute('src');throw e;}
+ function lock(on){working=on;$('hfFinish').disabled=on;$('samplePresenter').disabled=on;$('sampleProduct').disabled=on;setBusy(on);form.querySelectorAll('input,textarea,select,button').forEach(e=>e.disabled=on);$('ugcPlan').querySelectorAll('textarea').forEach(e=>e.disabled=on);$('ugcExport').disabled=on;$('ugcRun').disabled=on||!configured;$('ugcResult').disabled=on;$('hfLength').disabled=on;$('hfCaptionOnly').disabled=on;$('hfEditProvider').disabled=on;$('hfProvider').disabled=on;$('hfQuality').disabled=on;$('hfToken').disabled=on;$('hfConsent').disabled=on;$('hfVoice').disabled=on;$('hfVoiceChoice').disabled=on;$('hfMakeVoice').disabled=on;$('hfCancelVoice').disabled=!voiceTask;$('hfVoiceDownload').disabled=on||!voiceBlob;$('hfEditConsent').disabled=on;$('hfMakeCombined').disabled=on;$('hfCopyCombined').disabled=on;$('hfCombinedFile').disabled=on;$('hfApproveCombined').disabled=on;$('hfStop').disabled=!controller;$('hfShots').querySelectorAll('button,input').forEach(e=>e.disabled=on);refreshControls();}
+ async function show(blob,source,expected=undefined){hideExample();if(blob.size<100||blob.size>200_000_000)throw Error('Select a valid MP4 under 200 MB');const next=URL.createObjectURL(blob),vid=$('ugcVideo');try{await new Promise((resolve,reject)=>{const timer=setTimeout(()=>{cleanup();reject(Error('Could not read video metadata'));},10000);function cleanup(){clearTimeout(timer);vid.removeEventListener('loadedmetadata',good);vid.removeEventListener('error',bad);}function good(){cleanup();if(!vid.videoWidth||vid.videoHeight<=vid.videoWidth||vid.duration<5.5||vid.duration>21||(expected!==undefined&&Math.abs(vid.duration-expected)>1))reject(Error('Expected a vertical 6–20-second ad matching its selected timeline.'));else resolve();}function bad(){cleanup();reject(Error('Video could not be played. Import a valid MP4.'));}vid.addEventListener('loadedmetadata',good);vid.addEventListener('error',bad);vid.src=next;});}catch(e){URL.revokeObjectURL(next);if(url)vid.src=url;else vid.removeAttribute('src');throw e;}
   if(url)URL.revokeObjectURL(url);url=next;result=blob;saved=false;vid.hidden=false;$('ugcEmpty').hidden=true;$('ugcDownload').disabled=false;if($('ugcVault'))$('ugcVault').disabled=false;$('ugcSave').disabled=!built;$('ugcResultNote').textContent=source+' · '+Math.round(vid.duration)+' seconds · '+vid.videoWidth+' × '+vid.videoHeight+' · Review accuracy before use. Download or explicitly save to your private vault.'; }
  function paintShots(){
   clipUrls.forEach(x=>URL.revokeObjectURL(x));clipUrls=[];
@@ -135,7 +159,48 @@ export function bindStudio({ensureClient,log,save,download,toast,setBusy,storeMe
  $('hfMakeVoice').onclick=async()=>{if(working)return;try{const job=currentJob(),durations=schedule();clearVoice();clearOutput();voiceTask=startNarration(job.scenes.map(s=>s.narration),$('hfVoiceChoice').value,msg=>{$('hfVoiceStatus').textContent=msg;},undefined,durations);lock(true);const blob=await voiceTask.promise;if(!form.isConnected)return;voiceBlob=blob;voiceUrl=URL.createObjectURL(blob);$('hfVoicePreview').src=voiceUrl;$('hfVoicePreview').hidden=false;$('hfVoiceStatus').textContent=timelineLength(durations)+'-second scene-aligned AI narration ready. Preview, download, or assemble.';toast('Narration ready');}catch(e){$('hfVoiceStatus').textContent=e.message;toast(e.message,true);}finally{voiceTask=null;lock(false);}};
  $('hfCancelVoice').onclick=()=>voiceTask?.cancel();
  $('hfVoiceDownload').onclick=()=>{if(voiceBlob)download(voiceBlob,'growthops-narration.wav');};
- $('hfCompose').onclick=async()=>{if(working||!complete()||!haveVoice())return;try{const job=currentJob(),durations=schedule();lock(true);$('ugcState').textContent='Assembling';const voice=$('hfCaptionOnly').checked?null:($('hfVoice').files[0]||voiceBlob);const blob=await composeHostedAd(clips,job.scenes.map(s=>s.narration),voice,p=>{$('ugcProgress').value=p*100;},durations);await show(blob,(clipSources.every(x=>x?.startsWith('Wan '))?'Hugging Face generated scenes':'Mixed / imported scenes')+(voice?(voice==voiceBlob?' · local Kokoro narration':' · supplied narration'):' · captions only'),timelineLength(durations));$('ugcState').textContent='Ad ready';$('ugcStatus').textContent='Review the full ad and download it.';await log('UGC assembly','Success','Four moving scenes assembled locally; '+(voice?(voice===voiceBlob?'local Kokoro voiceover':'supplied voiceover'):'caption-only'));toast('Ad ready for review');}catch(err){$('ugcState').textContent='Assembly incomplete';$('ugcStatus').textContent=err.message;toast(err.message,true);}finally{lock(false);}};
+ $('hfCompose').onclick=async()=>{if(working||!complete()||!haveVoice())return;try{const job=currentJob(),durations=schedule();lock(true);$('ugcState').textContent='Assembling';const voice=$('hfCaptionOnly').checked?null:($('hfVoice').files[0]||voiceBlob);const blob=await composeHostedAd(clips,job.scenes.map(s=>s.narration),voice,p=>{$('ugcProgress').value=p*100;},durations);await show(blob,(clipSources.every(x=>x?.startsWith('Wan '))?'Hugging Face generated scenes':'Mixed / imported scenes')+(voice?(voice==voiceBlob?' · local Kokoro narration':' · supplied narration'):' · captions only'),timelineLength(durations));$('ugcState').textContent='Ad ready';$('ugcStatus').textContent='Review the full ad and download it.';await log('UGC assembly','Success','Four moving scenes assembled locally; '+(voice?(voice===voiceBlob?'local Kokoro voiceover':'supplied voiceover'):'caption-only'));toast('Ad ready for review');return true;}catch(err){$('ugcState').textContent='Assembly incomplete';$('ugcStatus').textContent=err.message;toast(err.message,true);}finally{lock(false);}};
+ $('hfFinish').onclick=async()=>{
+  if(working)return;
+  const note=$('hfFinishNote');
+  note.textContent='Preparing your ad…';
+  try{
+   const job=currentJob();
+   const outcome=await finishAd({
+    needsReference:()=>!complete()&&$('hfProvider').value==='fast'&&!$('hfApproveCombined').checked&&job.scenes.some((s,i)=>s.refs.includes('model')&&(!clips[i]||(mode()==='full'&&clipMeta[i]?.duration<4.8))),
+    hasReference:()=>!!combined,createReference:()=>$('hfMakeCombined').onclick(),
+    ready:complete,scene:generateScene,hasAudio:haveVoice,voice:()=>$('hfMakeVoice').onclick(),assemble:()=>$('hfCompose').onclick()
+   });
+   note.textContent=({'review-reference':'Review the presenter photo above, approve it and authorize video generation. Select Create complete ad again.',
+    'reference-failed':$('hfCombinedStatus').textContent,'voice-failed':$('hfVoiceStatus').textContent,
+    'scene-failed':$('ugcStatus').textContent,'assembly-failed':$('ugcStatus').textContent,
+    complete:'Ad ready. Watch the preview before saving.'})[outcome]||'Check scene lengths and resume.';
+   if(outcome==='review-reference')$('hfCombinedThumb').scrollIntoView({block:'center'});
+  }catch(e){note.textContent=e.message;}
+ };
+ $('assembleExample').onclick=async()=>{
+  if(working)return;
+  if((built||result||$('ugcProduct').files.length||$('ugcModel').files.length||form.elements.product.value||form.elements.benefit.value)&&
+    !confirm('Replace the current brief, photos and unsaved clips with the fictional tumbler example?'))return;
+  try{
+   if(!await $('ugcExample').onclick())return;
+   await form.onsubmit({preventDefault(){}});
+   if(!built||!form.isConnected)return;
+   lock(true);$('hfCaptionOnly').checked=false;$('hfLength').value='full';$('hfQuality').value='final';
+   $('ugcState').textContent='Loading example';$('hfFinishNote').textContent='Loading four existing Wan clips and recorded Kokoro narration…';
+   const file=async name=>{const r=await fetch('/assets/assembly/'+name);if(!r.ok)throw Error('Sample asset unavailable');return r.blob();};
+   const media=await Promise.all(['hook-authenticated','demonstration','benefit','cta'].map(name=>file('wan22-final-'+name+'.mp4')));
+   const metadata=await Promise.all(media.map(inspectClip));
+   const voice=await file('growthops-kokoro-narration.flac');
+   clips=media;clipMeta=metadata;clipSources=media.map(()=> 'Sample · Wan 2.2');paintShots();
+   const dt=new DataTransfer();dt.items.add(new File([voice],'example.flac',{type:'audio/flac'}));
+   $('hfVoice').files=dt.files;$('hfVoice').onchange();
+   lock(false);$('hfFinishNote').textContent='Assembling a 20-second example. Keep this tab visible.';
+   await $('hfFinish').onclick();
+   if(result)$('ugcResultNote').textContent='Example assembled here from four prerecorded Wan scenes and a Kokoro voice track. No new GPU generation.';
+  }catch(e){$('ugcState').textContent='Sample incomplete';$('hfFinishNote').textContent=e.message;toast(e.message,true);}
+  finally{if(form.isConnected)lock(false);}
+ };
  $('ugcRun').onclick=async()=>{if(working||!configured)return;try{const job=currentJob();lock(true);$('ugcState').textContent='Generating';const r=await fetch('/api/ugc/jobs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(job)}),start=await r.json();if(!r.ok)throw Error(start.error||'Could not start render');
   for(let n=0;n<2880;n++){await new Promise(r=>setTimeout(r,5000));const response=await fetch('/api/ugc/jobs/'+encodeURIComponent(start.id),{cache:'no-store'}),j=await response.json();if(!response.ok||j.status==='failed')throw Error(j.message||j.error||'Render failed');$('ugcProgress').value=j.progress;$('ugcStatus').textContent=j.message;if(j.status==='completed'){const resultResponse=await fetch('/api/ugc/jobs/'+encodeURIComponent(start.id)+'/video');if(!resultResponse.ok)throw Error('Could not retrieve result');await show(await resultResponse.blob(),'AI worker output',20);await log('UGC AI video','Success','4 reference-to-video scenes rendered with narration and captions');$('ugcState').textContent='Video ready';toast('Real AI video ready for review');return;}}
  throw Error('Render exceeded polling window; check local worker.');

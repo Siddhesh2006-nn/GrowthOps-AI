@@ -1,4 +1,4 @@
-import {UUID,emailValid,captureInput,approvedLink,publicForm,sharedReport} from './logic.mjs';
+import {UUID,emailValid,captureInput,approvedLink,publicForm,sharedReport,roles,sharedCopy} from './logic.mjs';
 const root=Deno.env.get('SUPABASE_URL')!;
 const key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS')||'{}').default;
 const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, apikey, content-type','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'};
@@ -18,7 +18,7 @@ Deno.serve(async req=>{
  try{
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
  const u=new URL(req.url),path=u.pathname.split('/').filter(Boolean).at(-1),code=u.searchParams.get('code');
- if(path==='health'&&req.method==='GET')return json(200,{service:'growthops-connections',version:2});
+ if(path==='health'&&req.method==='GET')return json(200,{service:'growthops-connections',version:3});
  if(path==='form'&&req.method==='GET'){
   if(!id(code))return json(404,{error:'Link unavailable'});
   const [l]=await db('growthops_social_links?code=eq.'+eq(code)+'&enabled=eq.true&select=owner_id,campaign_id,client_id,title,business,kind');
@@ -63,14 +63,33 @@ Deno.serve(async req=>{
  }
  if(path==='team'&&req.method==='GET'){
   const grants=await db('growthops_team_grants?owner_id=eq.'+eq(owner)+'&select=id,client_id,viewer_email,role,enabled,created_at&limit=100');
-  const shared=await db('growthops_team_grants?viewer_email=eq.'+eq(actor.email)+'&enabled=eq.true&select=id,owner_id,client_id&limit=100');
-  const reports=[];for(const g of shared){const report=sharedReport(await workspace(g.owner_id),g.client_id);if(report)reports.push({id:g.id,...report});}
-  return json(200,{grants,reports});
+  const shared=await db('growthops_team_grants?viewer_email=eq.'+eq(actor.email)+'&enabled=eq.true&select=id,owner_id,client_id,role&limit=100');
+  const reports=[],assignments=[];
+  for(const g of shared){
+   const state=await workspace(g.owner_id);
+   if(g.role==='report_viewer'){
+    const report=sharedReport(state,g.client_id);if(report)reports.push({id:g.id,...report});
+   }else{
+    const task=sharedCopy(state,g);if(task)assignments.push(task);
+   }
+  }
+  return json(200,{grants,reports,assignments});
+ }
+ if(path==='creative-action'&&req.method==='POST'){
+  const b=await body(req);
+  if(!id(b.grant)||typeof b.id!=='string'||!b.id||!Number.isSafeInteger(b.version)||b.version<1||
+    !['submit','edit','approve','changes'].includes(b.action))return json(400,{error:'Invalid creative action'});
+  const fields:Record<string,string>={};
+  for(const k of ['title','hook','body','cta','note'])if(typeof b[k]==='string')fields[k]=b[k].trim();
+  const ok=await db('rpc/growthops_creative_action','POST',{p_actor:actor.email,p_grant:b.grant,p_id:b.id,p_version:b.version,p_action:b.action,p_fields:fields});
+  return ok?json(200,{updated:true}):json(409,{error:'Check your access, version and required fields. Refresh Team access.'});
  }
  if(path==='grant'&&req.method==='POST'){
   const b=await body(req);const email=typeof b.email==='string'?b.email.trim().toLowerCase():'';
-  if(b.confirm!==true||!emailValid(email)||email===actor.email||typeof b.clientId!=='string'||!sharedReport(await workspace(owner),b.clientId))return json(400,{error:'Choose a client and a different verified-account email; confirm report-only sharing'});
-  await db('growthops_team_grants?on_conflict=owner_id,viewer_email,client_id','POST',{owner_id:owner,viewer_email:email,client_id:b.clientId,role:'report_viewer',enabled:true},'resolution=merge-duplicates,return=representation');return json(200,{granted:true});
+  const role=b.role??'report_viewer';
+  if(!roles.includes(role)||b.confirm!==true||!emailValid(email)||email===actor.email||typeof b.clientId!=='string'||
+    !(await workspace(owner))?.clients?.some((c:{id:string})=>c.id===b.clientId))return json(400,{error:'Confirm the client, role and a different verified email'});
+  await db('growthops_team_grants?on_conflict=owner_id,viewer_email,client_id','POST',{owner_id:owner,viewer_email:email,client_id:b.clientId,role,enabled:true},'resolution=merge-duplicates,return=representation');return json(200,{granted:true});
  }
  if(path==='revoke'&&req.method==='POST'){
   const b=await body(req);if(!id(b.id))return json(400,{error:'Invalid grant'});

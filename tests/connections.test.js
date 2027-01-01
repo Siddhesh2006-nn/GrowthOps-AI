@@ -30,3 +30,15 @@ test('draft Instagram and cross-client links stay unavailable',()=>{
  const s=state();s.outreach.campaigns[0].id='standalone:c1';
  assert.throws(()=>approvedLink(s,'standalone:c1'));
 });
+import {sharedCopy} from '../supabase/functions/growthops-connections/logic.mjs';
+test('copy roles project only actionable briefs for one client and omit private fields',()=>{
+ const s=state(),g={id:code,client_id:'c1',role:'creative_editor'};
+ const x={clientId:'c1',title:'Brief',status:'Draft',id:'one',version:1,privateNote:'Hidden'};
+ s.creatives=[x,{...x,id:'two',status:'Review'},{...x,id:'three',status:'Approved'},{...x,clientId:'c2',id:'four'},{...x,id:'five',status:'Changes requested',history:[{note:'Revise',by:'Hidden'}]}];
+ const edits=sharedCopy(s,g);
+ assert.deepEqual(edits.items.map(i=>i.id),['one','five']);
+ assert.equal(edits.items[1].note,'Revise');assert.doesNotMatch(JSON.stringify(edits),/Hidden/);
+ assert.deepEqual(sharedCopy(s,{...g,role:'creative_reviewer'}).items.map(i=>i.id),['two']);
+ assert.equal(sharedCopy(s,{...g,role:'report_viewer'}),null);
+ assert.equal(sharedCopy(s,{...g,role:'admin'}),null);
+});
