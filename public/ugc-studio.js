@@ -133,7 +133,24 @@ export function bindStudio({ensureClient,log,save,download,toast,setBusy,storeMe
  function updateProvider(){const provider=HF_PROVIDERS[$('hfProvider').value];$('hfConsent').checked=false;$('hfConsentText').textContent='I authorize sending reference images and prompts to the public Hugging Face Space '+provider.repo+'. No confidential assets. Use only a free account.';$('hfProviderLink').href=provider.page;}
  $('hfProvider').onchange=updateProvider;
  function lock(on){working=on;$('creatorCut').querySelectorAll('button,input').forEach(e=>e.disabled=on);$('hfFinish').disabled=on;$('samplePresenter').disabled=on;$('sampleProduct').disabled=on;setBusy(on);form.querySelectorAll('input,textarea,select,button').forEach(e=>e.disabled=on);$('ugcPlan').querySelectorAll('textarea').forEach(e=>e.disabled=on);$('ugcExport').disabled=on;$('ugcRun').disabled=on||!configured;$('ugcResult').disabled=on;$('hfLength').disabled=on;$('hfCaptionOnly').disabled=on;$('hfEditProvider').disabled=on;$('hfProvider').disabled=on;$('hfQuality').disabled=on;$('hfToken').disabled=on;$('hfConsent').disabled=on;$('hfVoice').disabled=on;$('hfVoiceChoice').disabled=on;$('hfMakeVoice').disabled=on;$('hfCancelVoice').disabled=!voiceTask;$('hfVoiceDownload').disabled=on||!voiceBlob;$('hfEditConsent').disabled=on;$('hfMakeCombined').disabled=on;$('hfCopyCombined').disabled=on;$('hfCombinedFile').disabled=on;$('hfApproveCombined').disabled=on;$('hfStop').disabled=!controller;$('hfShots').querySelectorAll('button,input').forEach(e=>e.disabled=on);refreshControls();}
- async function show(blob,source,expected=undefined){hideExample();if(blob.size<100||blob.size>200_000_000)throw Error('Select a valid MP4 under 200 MB');const next=URL.createObjectURL(blob),vid=$('ugcVideo');try{await new Promise((resolve,reject)=>{const timer=setTimeout(()=>{cleanup();reject(Error('Could not read video metadata'));},10000);function cleanup(){clearTimeout(timer);vid.removeEventListener('loadedmetadata',good);vid.removeEventListener('error',bad);}function good(){cleanup();if(!vid.videoWidth||vid.videoHeight<=vid.videoWidth||vid.duration<5.5||vid.duration>21||(expected!==undefined&&Math.abs(vid.duration-expected)>1))reject(Error('Expected a vertical 6–20-second ad matching its selected timeline.'));else resolve();}function bad(){cleanup();reject(Error('Video could not be played. Import a valid MP4.'));}vid.addEventListener('loadedmetadata',good);vid.addEventListener('error',bad);vid.src=next;});}catch(e){URL.revokeObjectURL(next);if(url)vid.src=url;else vid.removeAttribute('src');throw e;}
+ async function show(blob,source,expected=undefined){hideExample();if(blob.size<100||blob.size>200_000_000)throw Error('Select a valid MP4 under 200 MB');const next=URL.createObjectURL(blob),vid=$('ugcVideo');try{await new Promise((resolve,reject)=>{const timer=setTimeout(()=>{cleanup();reject(Error('Could not read video metadata'));},10000);function cleanup(){clearTimeout(timer);vid.removeEventListener('loadedmetadata',good);vid.removeEventListener('seeked',good);vid.removeEventListener('error',bad);}let seekingEnd=false;
+  function good(){
+   // Streaming MediaRecorder output can initially have an unknown duration.
+   // Seek through the local blob to read its last timestamp before validating.
+   if(!seekingEnd&&!Number.isFinite(vid.duration)){
+    seekingEnd=true;
+    vid.addEventListener('seeked',good,{once:true});
+    vid.currentTime=1e6;
+    return;
+   }
+   cleanup();
+   const seconds=vid.duration;
+   if(seekingEnd)vid.currentTime=0;
+   if(!Number.isFinite(seconds)||!vid.videoWidth||vid.videoHeight<=vid.videoWidth||seconds<5.5||seconds>21||(expected!==undefined&&Math.abs(seconds-expected)>1)){
+    reject(Error('Expected a vertical 6–20-second ad matching its selected timeline. Received '+vid.videoWidth+' × '+vid.videoHeight+' at '+seconds.toFixed(2)+' s.'));
+   }else resolve();
+  }
+  function bad(){cleanup();reject(Error('Video could not be played. Import a valid MP4.'));}vid.addEventListener('loadedmetadata',good);vid.addEventListener('error',bad);vid.src=next;});}catch(e){URL.revokeObjectURL(next);if(url)vid.src=url;else vid.removeAttribute('src');throw e;}
   if(url)URL.revokeObjectURL(url);url=next;result=blob;saved=false;vid.hidden=false;$('ugcEmpty').hidden=true;$('ugcDownload').disabled=false;if($('ugcVault'))$('ugcVault').disabled=false;$('ugcSave').disabled=!built;$('ugcResultNote').textContent=source+' · '+Math.round(vid.duration)+' seconds · '+vid.videoWidth+' × '+vid.videoHeight+' · Review accuracy before use. Download or explicitly save to your private vault.'; }
  function paintShots(){
   clipUrls.forEach(x=>URL.revokeObjectURL(x));clipUrls=[];
