@@ -78,7 +78,7 @@ export async function finishCut(file,photo,cta,progress){
  if(!mimeType)throw Error('This browser cannot record a video with sound.');
  const v=document.createElement('video'),canvas=document.createElement('canvas'),ac=new AudioContext();
  const url=URL.createObjectURL(file);
- let img,stream,rec,raf,timer,loading,failed;
+ let img,stream,rec,paintTimer,timer,loading,failed;
  try{
   await ac.resume();
   img=await createImageBitmap(photo);
@@ -91,8 +91,12 @@ export async function finishCut(file,photo,cta,progress){
   clearTimeout(loading);
   const total=checkSource(v.videoWidth,v.videoHeight,v.duration);
   canvas.width=720;canvas.height=1280;
-  const ctx=canvas.getContext('2d');
-  stream=canvas.captureStream(24);
+  const ctx=canvas.getContext('2d',{alpha:false});
+  // A remote display can refresh far more slowly than the source.
+  // Drive capture from a fixed clock and request frames independently of display refresh.
+  const manual=typeof window.CanvasCaptureMediaStreamTrack?.prototype?.requestFrame==='function';
+  stream=canvas.captureStream(manual?0:24);
+  const [track]=stream.getVideoTracks();
   const dest=ac.createMediaStreamDestination();
   ac.createMediaElementSource(v).connect(dest);
   dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
@@ -106,7 +110,7 @@ export async function finishCut(file,photo,cta,progress){
   paint(ctx,v,v.videoWidth,v.videoHeight);
   rec.start();
   await v.play();
-  let frames=0,endStart;
+  let frames=0,endStart,nextPaint=0;
   const start=performance.now();
   await new Promise((ok,fail)=>{
    timer=setTimeout(()=>fail(Error('Export timed out. Keep the tab active.')),(total+6)*1000);
@@ -121,8 +125,10 @@ export async function finishCut(file,photo,cta,progress){
       paint(ctx,img,img.width,img.height,cta.trim());
       if(now-endStart>=2000){ok();return;}
      }
-     progress(Math.min(1,(now-start)/(total*1000)));
-     raf=requestAnimationFrame(tick);
+     if(manual)track.requestFrame();
+     if(nextPaint%6===0)progress(Math.min(1,(now-start)/(total*1000)));
+     nextPaint=Math.max(nextPaint+1,Math.floor((now-start)*24/1000)+1);
+     paintTimer=setTimeout(tick,Math.max(0,start+nextPaint*1000/24-performance.now()));
     }catch(e){fail(e);}
    }
    tick();
@@ -131,7 +137,7 @@ export async function finishCut(file,photo,cta,progress){
   if(failed)throw failed;
   return {blob:new Blob(parts,{type:mimeType.split(';')[0]}),total};
  }finally{
-  clearTimeout(timer);clearTimeout(loading);cancelAnimationFrame(raf);
+  clearTimeout(timer);clearTimeout(loading);clearTimeout(paintTimer);
   if(rec?.state==='recording')rec.stop();
   stream?.getTracks().forEach(t=>t.stop());
   img?.close();v.pause();v.removeAttribute('src');v.load();URL.revokeObjectURL(url);
