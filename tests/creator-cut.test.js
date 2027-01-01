@@ -31,3 +31,13 @@ test('panel requires permission and provides a manual Gemini handoff',()=>{
  assert.match(creatorPanel,/https:\/\/gemini.google.com\/app/);
  assert.doesNotMatch(creatorPanel,/type="password"/);
 });
+import {muxWebm} from '../public/cut-webm.js';
+test('WebM container includes exact duration, VP8 and Opus tracks',async()=>{
+ const samples=[1,2].map(track=>({track,time:0,key:true,data:new Uint8Array(4)}));
+ assert.throws(()=>muxWebm([samples[0]],19,2),/Missing/);
+ const out=muxWebm(samples,19,2);
+ assert.equal(out.type,'video/webm');
+ const b=Buffer.from(await out.arrayBuffer());
+ assert.equal(b.readDoubleBE(b.indexOf(Buffer.from('448910000008','hex'))+6),19000);
+ assert.ok(b.includes('V_VP8')&&b.includes('A_OPUS'));
+});

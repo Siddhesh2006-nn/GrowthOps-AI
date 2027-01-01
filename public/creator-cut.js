@@ -1,3 +1,4 @@
+import {encodeCut} from './cut-webm.js';
 import {makeBrief} from './ugc.js';
 import {assertRenderCadence} from './ugc-timing.js';
 
@@ -76,7 +77,7 @@ export async function finishCut(file,photo,cta,progress){
  if(document.hidden||!window.MediaRecorder||!window.AudioContext||!HTMLCanvasElement.prototype.captureStream)throw Error('Use a visible Chrome or Edge tab for this edit.');
  const mimeType=['video/mp4;codecs=avc1.42001f,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));
  if(!mimeType)throw Error('This browser cannot record a video with sound.');
- const v=document.createElement('video'),canvas=document.createElement('canvas'),ac=new AudioContext();
+ const v=document.createElement('video'),canvas=document.createElement('canvas'),ac=new AudioContext({sampleRate:48000});
  const url=URL.createObjectURL(file);
  let img,stream,rec,paintTimer,timer,loading,failed;
  try{
@@ -92,6 +93,8 @@ export async function finishCut(file,photo,cta,progress){
   const total=checkSource(v.videoWidth,v.videoHeight,v.duration);
   canvas.width=720;canvas.height=1280;
   const ctx=canvas.getContext('2d',{alpha:false});
+  const encoded=await encodeCut({v,file,ctx,img,cta,paint,progress,ac,total});
+  if(encoded)return encoded;
   // A remote display can refresh far more slowly than the source.
   // Drive capture from a fixed clock and request frames independently of display refresh.
   const manual=typeof window.CanvasCaptureMediaStreamTrack?.prototype?.requestFrame==='function';
