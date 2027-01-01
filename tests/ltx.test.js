@@ -30,11 +30,11 @@ test('no request before upload consent, model rights, photo and token validation
  }
  assert.equal(n,0);
 });
-function mock(count,callback){
+function mock(count,callback,guest=false){
  return async(url,o)=>{
   assert.equal(new URL(url).origin,LTX_ORIGIN);
   assert.equal(o.credentials,'omit');assert.equal(o.redirect,'error');
-  assert.equal(o.headers['X-HF-Authorization'],'Bearer '+job.token);
+  assert.equal(o.headers['X-HF-Authorization'],guest?undefined:'Bearer '+job.token);
   if(url.endsWith('/config'))return Response.json({dependencies:[{id:9,api_name:'generate',inputs:Array(11).fill(1)}]});
   if(url.endsWith('/upload')){
    const files=o.body.getAll('files');assert.deepEqual(files.map(x=>x.name),['product.jpg','presenter.jpg'].slice(0,count));
@@ -68,4 +68,23 @@ test('a changed provider API stops before uploading',async()=>{
  await assert.rejects(renderLtx({...job,fetcher:async url=>{
   assert.ok(url.endsWith('/config'));return Response.json({dependencies:[{id:1,api_name:'generate',inputs:[]}]});
  }}),/changed/);
+});
+test('guest mode never sends a credential and handles quota without retry',async()=>{
+ const calls=[];
+ await assert.rejects(renderLtx({...job,token:'',fetcher:async(url,o)=>{
+  calls.push(url);
+  assert.deepEqual(o.headers,{});assert.equal(o.credentials,'omit');
+  return new Response('',{status:429});
+ }}),/Guest access unavailable.*429/);
+ assert.deepEqual(calls,[LTX_ORIGIN+'/config']);
+});
+test('guest mode can render using both subjects without authentication headers',async()=>{
+ const f=mock(2,()=>complete(LTX_ORIGIN+'/gradio_api/file=/tmp/test.mp4'),true);
+ assert.equal((await renderLtx({...job,token:'',presenterConsent:true,references:[file,file],fetcher:f})).size,2000);
+});
+test('guest GPU exhaustion is actionable with no second submission',async()=>{
+ let attempts=0;
+ const f=mock(1,()=>{attempts++;return {success:false,output:{error:'GPU quota exceeded'}};},true);
+ await assert.rejects(renderLtx({...job,token:'',fetcher:f}),/Guest access unavailable/);
+ assert.equal(attempts,1);
 });

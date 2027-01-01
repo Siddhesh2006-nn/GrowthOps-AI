@@ -96,7 +96,13 @@ async function queueVideo({api,origin,headers,fn,signal,onStatus,fetcher,data}){
  for(let at;(at=buffer.indexOf('\n'))>=0;){const line=buffer.slice(0,at);buffer=buffer.slice(at+1);const msg=parseQueueLine(line);if(!msg)continue;
  if(msg.msg==='estimation')onStatus('Queued · position '+(Number.isInteger(msg.rank)?msg.rank+1:'pending'));
  if(msg.msg==='process_starts'||msg.msg==='progress')onStatus('AI model rendering motion…');
- if(msg.msg==='unexpected_error'||msg.msg==='queue_full'||msg.msg==='server_stopped'||msg.success===false)throw Error(providerFailure(msg));
+ if(msg.msg==='unexpected_error'||msg.msg==='queue_full'||msg.msg==='server_stopped'||msg.success===false){
+  const reason=providerFailure(msg);
+  if(origin===LTX_ORIGIN&&/quota|authentication/i.test(reason)){
+   throw Error(Object.keys(headers).length?'Hugging Face declined this request. Check your read-only token and free GPU quota.':'Guest access unavailable. Use a read-only token with free quota or open the LTX Space. No retry was made.');
+  }
+  throw Error(reason);
+ }
  if(msg.msg==='process_completed'){output=msg.output?.data?.[0];break outer;}
  }} }finally{await reader.cancel().catch(()=>{});}
  if(!output)throw Error('The GPU queue ended without a video.');
@@ -180,18 +186,23 @@ export async function renderLtx({prompt,references,token,authorized,presenterCon
  if(!Array.isArray(references)||![1,2].includes(references.length)||references.some(f=>!(f instanceof Blob)||f.type!=='image/jpeg'||!f.size||f.size>12_000_000))throw Error('Expected a prepared product photo and optional presenter.');
  if(references.length===2&&presenterConsent!==true)throw Error('Confirm permission for the adult presenter.');
  if(!prompt?.trim()||prompt.length>2000)throw Error('Check your prompt.');
- const origin=LTX_ORIGIN,api=origin+'/gradio_api',headers=tokenHeader(token);
+ const origin=LTX_ORIGIN,api=origin+'/gradio_api',headers=token===''?{}:tokenHeader(token);
  const options={headers,signal,credentials:'omit',redirect:'error'};
  onStatus('Checking the LTX Space…');
- const config=await readJson(await fetcher(origin+'/config',options));
+ const request=async(url,init)=>{
+  const response=await fetcher(url,init);
+  if([401,403,429].includes(response.status))throw Error((token?'Check your token and free GPU quota.':'Guest access unavailable. Use a read-only token or open the LTX Space.')+' HTTP '+response.status+'. No retry was made.');
+  return response;
+ };
+ const config=await readJson(await request(origin+'/config',options));
  const fn=config.dependencies?.find(d=>d.api_name==='generate');
  if(!Number.isInteger(fn?.id)||fn.inputs?.length!==11)throw Error('Space inputs changed. Use the manual option below.');
  const batch=new FormData(),names=['product.jpg','presenter.jpg'];
  references.forEach((f,i)=>batch.append('files',f,names[i]));
  onStatus('Uploading '+references.length+' reference photo(s)…');
- const paths=await readJson(await fetcher(api+'/upload',{...options,method:'POST',body:batch}));
+ const paths=await readJson(await request(api+'/upload',{...options,method:'POST',body:batch}));
  if(!Array.isArray(paths)||paths.length!==references.length||paths.some(p=>typeof p!=='string'||!p.startsWith('/')||p.startsWith('//')))throw Error('Unexpected upload response.');
  const files=paths.map((path,i)=>({path,orig_name:names[i],meta:{_type:'gradio.FileData'}}));
  const data=[prompt,files[0],files[1]??null,null,null,null,'704 × 1280 · 9:16 portrait',6,33,42,true];
- return queueVideo({api,origin,headers,fn,signal,onStatus,fetcher,data});
+ return queueVideo({api,origin,headers,fn,signal,onStatus,fetcher:request,data});
 }

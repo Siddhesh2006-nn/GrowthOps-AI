@@ -15,8 +15,8 @@ export const quickAd=`<details class="panel creator-cut" id="quickAd">
  </div>
  <div class="form">
  <h3>Generate on Hugging Face</h3>
- <p>Uses your free GPU quota. Availability varies. Review the label, likeness and audio before sharing.</p>
- <label>Read-only <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener noreferrer">Hugging Face token</a><input type="password" autocomplete="off" spellcheck="false" id="ltxToken" placeholder="hf_… · cleared on use"></label>
+ <p>Leave the token blank to try the shared guest queue. Availability varies. Review the label, likeness and audio before sharing.</p>
+ <label>Optional read-only <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener noreferrer">Hugging Face token</a><input type="password" autocomplete="off" spellcheck="false" id="ltxToken" placeholder="Guest mode · tokens clear on use"></label>
  <label class="ugc-check"><input type="checkbox" id="ltxConsent">I have rights to these photos and authorize sending them and the prompt to the third-party LTX Space.</label>
  <div class="controls"><button class="button" type="button" id="ltxRun">Generate 6s ad with voice</button><button class="button subtle" type="button" hidden id="ltxStop">Stop waiting</button></div>
  <p role="status" aria-live="polite" id="ltxStatus"></p>
@@ -59,12 +59,11 @@ export function bindQuickAd({form,lock,show,clearOutput}){
  stop.onclick=()=>pending?.abort();
  el('ltxRun').onclick=async()=>{
   if(pending)return;
-  let timer;
+  let timer,stage='preparing photos';
   try{
    const {prompt,files,presenterConsent}=prepare();
    if(!consent.checked)throw Error('Authorize sending these photos and prompt first.');
    const token=secret.value.trim();secret.value='';
-   if(!token)throw Error('Enter a read-only token, or use the manual option.');
    pending=new AbortController();
    const signal=pending.signal;
    lock(true);stop.hidden=false;stop.disabled=false;
@@ -72,16 +71,15 @@ export function bindQuickAd({form,lock,show,clearOutput}){
    status.textContent='Preparing photos on device…';
    const references=await Promise.all(files.map(async f=>(await fetch(await imageData(f),{signal})).blob()));
    signal.throwIfAborted();
-   const blob=await renderLtx({prompt,references,token,presenterConsent,authorized:consent.checked,signal,onStatus:m=>status.textContent=m});
+   const blob=await renderLtx({prompt,references,token,presenterConsent,authorized:consent.checked,signal,onStatus:m=>{stage=m;status.textContent=m;}});
    if(!form.isConnected||signal.aborted)return;
-   clearOutput();
    await show(blob,'LTX 2.5 · '+(files.length===2?'Presenter':'Product'),6);
    if(!form.isConnected)return;
    el('ugcSave').disabled=true;
    status.textContent='Ready. Play with sound and check the product before downloading.';
    el('ugcVideo').scrollIntoView({block:'center'});
   }catch(e){
-   status.textContent=pending?.signal.aborted?'Stopped waiting. The remote job may still use quota.':e instanceof TypeError?'Could not connect. Try the LTX Space manually.':e.message;
+   status.textContent=pending?.signal.aborted?'Stopped waiting. The remote job may still use quota.':e instanceof TypeError?'Connection lost during '+stage+' Check the Space before retrying.':e.message;
   }finally{
    clearTimeout(timer);
    if(pending){pending=null;stop.hidden=true;consent.checked=false;if(form.isConnected)lock(false);}
