@@ -1,3 +1,4 @@
+import {demonstration} from './creator-cut.js';
 import {FULL_TIMELINE,validateTimeline,timelineLength,sceneOffsets,assertRenderCadence} from './ugc-timing.js';
 // Fixed ZeroGPU provider. No paid API, no token storage, no automatic quota retries.
 export const HF_SPACE='https://linoyts-wan2-1-vace-fast.hf.space';
@@ -17,7 +18,7 @@ const negative='still image, distorted product, altered packaging, extra fingers
 export function shotPrompt(job,i){
  const b=job.brief;if(!Number.isInteger(i)||i<0||i>3)throw Error('Invalid scene');
  const subject=job.scenes[i].refs.includes('model')?'The authorized adult presenter naturally handles the pictured product. Preserve the reference identity. Off-camera narration, no speaking or lip-sync.':'Keep the reference product the main subject.';
- const action=['Reveal the product immediately with candid handheld movement.','Show genuine physical handling, rotation or opening from a new angle.','Moving close-up of the visible product details.','Clean product hero shot with gentle camera movement.'][i];
+ const action=['Reveal the product immediately with candid handheld movement.',demonstration(b.product,b.benefit),'Moving close-up of the visible product details.','Clean product hero shot with gentle camera movement.'][i];
  return `Photorealistic vertical smartphone commercial, ${b.style}. Product: ${b.product}. ${subject} ${action} Keep exact packaging, color and geometry. Natural light, believable movement, no text or fabricated claims.`;
 }
 export function sceneArguments(job,i,files,{draft=false}={}){

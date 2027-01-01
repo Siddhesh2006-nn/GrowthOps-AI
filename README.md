@@ -68,3 +68,9 @@ For the optional compositor tests, install the Python worker dependencies and FF
 | docs/ | Setup guides, evidence, videos and screenshots |
 
 For an independent deployment, configure your own Supabase project, apply the migrations in order, deploy the Edge Functions, replace deployment-specific URLs and public client configuration, and attach your own credentials to the imported n8n nodes. Keep private keys and access tokens out of the browser bundle and repository. Leave live sending disabled until the owner has verified the sender and consent controls.
+
+### Creator cut
+
+In Creative Studio, expand **Creator cut**. Fill in the product name, one verified fact and a short call to action. An optional adult presenter photo requires permission. **Prepare prompt** creates a 10-second shot list for either a selfie or a hands-only demo. Review the text, then manually attach your images in your chosen video tool. Gemini video availability and costs depend on your account. GrowthOps does not submit a Gemini job or request a Google key.
+
+**Finish ad on device** accepts a vertical 4–18 second MP4 or WebM and a product or closing photo. It records a 720 × 1280 edit with the original audio, an AI ad disclosure and a two-second closing card. A silent clip stays silent. Keep the tab visible, preview the result, then download or explicitly save to your private vault. **Try sample edit** uses only the bundled fictional assets. This editor requires browser recording support and does not animate still images.
