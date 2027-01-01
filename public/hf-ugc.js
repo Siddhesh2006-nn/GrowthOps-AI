@@ -1,6 +1,7 @@
 import {demonstration} from './creator-cut.js';
 import {FULL_TIMELINE,validateTimeline,timelineLength,sceneOffsets,assertRenderCadence} from './ugc-timing.js';
 // Fixed ZeroGPU provider. No paid API, no token storage, no automatic quota retries.
+export const LTX_ORIGIN='https://hugging-apps-ltx25-multi-subject-reference.hf.space';
 export const HF_SPACE='https://linoyts-wan2-1-vace-fast.hf.space';
 export const HF_PAGE='https://huggingface.co/spaces/linoyts/wan2-1-VACE-fast';
 export const HF_FAST_SPACE='https://zerogpu-aoti-wan2-2-fp8da-aoti-faster.hf.space';
@@ -38,7 +39,7 @@ export async function portraitProduct(data){
  try{const c=document.createElement('canvas');c.width=480;c.height=832;const ctx=c.getContext('2d');ctx.fillStyle='#e5e3de';ctx.fillRect(0,0,480,832);const scale=Math.min(480/image.width,832/image.height),w=Math.round(image.width*scale),h=Math.round(image.height*scale);ctx.drawImage(image,(480-w)/2,(832-h)/2,w,h);return await new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('Could not prepare portrait image.')),'image/jpeg',.92));}finally{image.close();}
 }
 export function safeMediaFile(data,origin=HF_SPACE){
- if(!(Object.values(HF_PROVIDERS).some(p=>p.origin===origin)||Object.values(HF_EDIT_PROVIDERS).some(p=>p.origin===origin)))throw Error('Unapproved video provider.');
+ if(origin!==LTX_ORIGIN&&!(Object.values(HF_PROVIDERS).some(p=>p.origin===origin)||Object.values(HF_EDIT_PROVIDERS).some(p=>p.origin===origin)))throw Error('Unapproved video provider.');
  const d=data?.video??data;
  let url;
  if(typeof d?.url==='string') url=new URL(d.url,origin);
@@ -81,9 +82,13 @@ export async function renderHostedShot(job,i,token,onStatus=()=>{}, {draft=false
  const paths=await readJson(await fetcher(api+'/upload',{method:'POST',headers,body:batch,signal,credentials:'omit',redirect:'error'}));
  if(!Array.isArray(paths)||paths.length!==roles.length||paths.some(p=>typeof p!=='string'))throw Error('Unexpected upload response.');
  const files=paths.map((path,k)=>({path,orig_name:roles[k]+'.jpg',meta:{_type:'gradio.FileData'}}));
+ const data=provider==='fast'?fastSceneArguments(job,i,files[0],{draft,combinedReference:useCombined}):sceneArguments(job,i,files,{draft});
+ return queueVideo({api,origin,headers,fn,signal,onStatus,fetcher,data});
+}
+async function queueVideo({api,origin,headers,fn,signal,onStatus,fetcher,data}){
  const session=crypto.randomUUID().replaceAll('-','');
  onStatus('Waiting for free GPU…');
- await readJson(await fetcher(api+'/queue/join',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({data:provider==='fast'?fastSceneArguments(job,i,files[0],{draft,combinedReference:useCombined}):sceneArguments(job,i,files,{draft}),fn_index:fn.id,session_hash:session}),signal,credentials:'omit',redirect:'error'}));
+ await readJson(await fetcher(api+'/queue/join',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({data,fn_index:fn.id,session_hash:session}),signal,credentials:'omit',redirect:'error'}));
  const stream=await fetcher(api+'/queue/data?session_hash='+encodeURIComponent(session),{headers,signal,credentials:'omit',redirect:'error'});
  if(!stream.ok||!stream.body)throw Error('Could not connect to the GPU queue.');
  const reader=stream.body.getReader(),decoder=new TextDecoder();let buffer='',output=null;
@@ -167,4 +172,26 @@ export async function renderCombinedReference(job,token,onStatus=()=>{},{fetcher
  if(!response.ok)throw Error('Combined image could not be downloaded.');
  const blob=await response.blob();if(blob.size<1000||blob.size>12000000||!/^image\/(jpeg|png|webp)$/.test(blob.type))throw Error(editor.label+' returned an invalid image.');
  return blob;
+}
+
+// Single-shot audio + motion. Keep the optional subject in slot 2, never in the scene slot.
+export async function renderLtx({prompt,references,token,authorized,presenterConsent,signal,onStatus=()=>{},fetcher=fetch}){
+ if(authorized!==true)throw Error('Authorize this upload to Hugging Face first.');
+ if(!Array.isArray(references)||![1,2].includes(references.length)||references.some(f=>!(f instanceof Blob)||f.type!=='image/jpeg'||!f.size||f.size>12_000_000))throw Error('Expected a prepared product photo and optional presenter.');
+ if(references.length===2&&presenterConsent!==true)throw Error('Confirm permission for the adult presenter.');
+ if(!prompt?.trim()||prompt.length>2000)throw Error('Check your prompt.');
+ const origin=LTX_ORIGIN,api=origin+'/gradio_api',headers=tokenHeader(token);
+ const options={headers,signal,credentials:'omit',redirect:'error'};
+ onStatus('Checking the LTX Space…');
+ const config=await readJson(await fetcher(origin+'/config',options));
+ const fn=config.dependencies?.find(d=>d.api_name==='generate');
+ if(!Number.isInteger(fn?.id)||fn.inputs?.length!==11)throw Error('Space inputs changed. Use the manual option below.');
+ const batch=new FormData(),names=['product.jpg','presenter.jpg'];
+ references.forEach((f,i)=>batch.append('files',f,names[i]));
+ onStatus('Uploading '+references.length+' reference photo(s)…');
+ const paths=await readJson(await fetcher(api+'/upload',{...options,method:'POST',body:batch}));
+ if(!Array.isArray(paths)||paths.length!==references.length||paths.some(p=>typeof p!=='string'||!p.startsWith('/')||p.startsWith('//')))throw Error('Unexpected upload response.');
+ const files=paths.map((path,i)=>({path,orig_name:names[i],meta:{_type:'gradio.FileData'}}));
+ const data=[prompt,files[0],files[1]??null,null,null,null,'704 × 1280 · 9:16 portrait',6,33,42,true];
+ return queueVideo({api,origin,headers,fn,signal,onStatus,fetcher,data});
 }

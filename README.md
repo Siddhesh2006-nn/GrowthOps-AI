@@ -13,6 +13,15 @@ A workspace for marketing agencies to spot campaigns that need attention, make n
 3. In **Approvals**, review the submitted copy. Request a change, revise it and submit the new version. Approval applies only to the version reviewed.
 4. In **Outreach Hub**, preview a campaign with the [sample contacts](examples/outreach-audience-demo.csv). The public demo uses fictional data and cannot dispatch a live campaign.
 
+## Quick ad with voice · LTX 2.5 beta
+
+1. In **Creative Studio**, choose a product photo and fill in the ad brief. Add an optional adult presenter only with permission. The quick path skips the four-shot storyboard.
+2. Open **Quick ad with voice** and write up to 12 words. Preview the prompt locally. A product alone gets an off-camera voice. A second photo requests a speaking presenter.
+3. For direct generation, enter a read-only Hugging Face token and authorize the transfer. The browser sends resized copies and the prompt to the [LTX Space](https://huggingface.co/spaces/hugging-apps/ltx25-multi-subject-reference). It clears the token field when starting. Free GPU quota and API access vary. There is no automatic retry or paid fallback.
+4. If direct generation is unavailable, use the same prompt in the Space with product first, presenter second if applicable, portrait size, six seconds and 33 reference frames. Download the clip and use **Creator cut** for an optional closing card.
+
+The two test renders used the Space UI with fictional espresso concentrate and a synthetic adult presenter, separately testing one and two inputs. Both contained speech. The bottle label distorted during movement, and the pour cropped part of the bottle. Check the actual sound, framing, label, identity and claims before publication. The direct browser integration has mock API coverage. The quick path generates one take. A multi-shot ad with captions requires a separate edit.
+
 ## Two narrated ads
 
 [Product only · 20 seconds](https://growthops-ai-gules.vercel.app/assets/product-ad.mp4) · [Presenter and product · 17 seconds](https://growthops-ai-gules.vercel.app/assets/presenter-ad.mp4) · [Source clip evidence](docs/evidence/)
