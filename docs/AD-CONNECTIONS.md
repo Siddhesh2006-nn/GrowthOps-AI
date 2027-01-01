@@ -17,3 +17,19 @@ Live ad accounts have not been connected. The included CLI fetches authorized ac
 Dashboard → Ad connections → Import provider JSON. Choose client, provider, file, metric definitions; confirm currency/definitions. Adapter validates report, account currency, one row per provider campaign/day and deduplication by stable provider ID. Imported values are provider-attributed, not verified accounting revenue. Do not mix an already-imported CSV for the same campaign/dates with these adapters. Reimporting provider rows updates them, including renamed campaigns. The CLI limits report range to 91 days and report size to 2,000 rows; use smaller batches.
 
 Use synthetic examples in the separate demo workspace: `examples/meta-insights.json` and `examples/google-ads.json` (INR). Fixture tests prove normalization, currency mismatch/consent rejection, deduplication, and micros-to-currency conversion. Live API request testing and automated scheduled ingestion need real authorized ad accounts.
+
+## Daily import job
+
+Run `node tools/sync-ads.js --fixtures` locally. Both example providers run twice in memory. The first pass inserts two rows and the second updates them. No login or provider calls are involved.
+
+The live command is `node tools/sync-ads.js --live`. Leave it disabled until the account owner verifies definitions, reporting currency and access. A private scheduler must supply fresh short-lived credentials per run. There is no built-in OAuth refresh service.
+
+- Inject GROWTHOPS_OWNER_ID, GROWTHOPS_CLIENT_ID, GROWTHOPS_USER_TOKEN (verified owner's short-lived Supabase access token) and GROWTHOPS_AD_SYNC=confirmed. Never use a service key for this job.
+- Supply META_ACCOUNT_ID, META_LEAD_ACTION and META_VALUE_ACTION for Meta and/or GOOGLE_ADS_CUSTOMER_ID for Google alongside the provider variables above. Use numeric IDs. Match ADS_REPORT_TIME_ZONE to the accounts, default Asia/Kolkata. Split jobs when time zones differ.
+- Example UTC cron entry for a private runner with credentials injected externally, at 6.30 PM IST each day
+
+```cron
+0 13 * * * cd /srv/growthops && node tools/sync-ads.js --live
+```
+
+Each invocation imports the previous seven complete days, staging both reports before one version-checked workspace save. Empty or invalid batches stop the job. The job never writes to the ad platforms. Investigate a failed run before retrying and check the saved workspace if a network response was lost. Existing rows absent from a provider response are retained. The hosted demo has no live ad scheduler.

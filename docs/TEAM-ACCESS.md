@@ -1,6 +1,15 @@
-# Team access — scoped report viewer
-An agency owner can grant a named email read-only access to ONE selected client's aggregate campaign reports. No invitation emails are sent automatically. The person creates/verifies their own login and opens Team access to see available reports. The backend validates the current auth account, matches the verified email, looks up saved active grants, and projects only the selected client's aggregate campaign metrics. Revoking disables future reads. Previously downloaded or viewed information cannot be recalled.
+# Team access
 
-No access to the owner's workspace document, leads, contact lists, credentials, sending permissions, media, creative revisions, automation logs, or unrelated clients. The viewer may use their own independent workspace. This is intentionally not a general admin/editor RBAC model or shared write access. Add fine-grained editing roles in a later migration rather than relaxing existing owner isolation.
+An owner selects one client, a verified teammate email and one role in Team access. Confirm the address independently. Granting access sends no email. The teammate signs in with their own verified account and opens Team access. Reassigning the same email for that client replaces the earlier role.
 
-The service-only membership and inbox tables have RLS with no end-user policies and explicit revoked anon/authenticated grants. Server-side authorization uses Supabase Auth verified identity and scoped owner filters, not editable JWT metadata. The database test and projection fixtures check isolation; live two-account grant/revoke browser QA remains pending. Never share with an email without verifying the intended recipient.
+| Role | Available actions |
+|---|---|
+| Report viewer | Read aggregate campaign reports for the selected client. |
+| Copy editor | Revise draft or returned copy and submit it for review. |
+| Copy reviewer | Approve the submitted version or request changes with feedback. |
+
+An owner can revoke access at any time. This prevents future requests. It cannot recall a copy someone has already seen. Reload after a version conflict and review the latest text before acting again. Keep the editor and reviewer separate if your team needs independent review. An owner can reassign roles.
+
+The server checks the verified identity and current grant for each request. These roles do not share workspace documents, files, contact lists, sending permissions or credentials. The membership and inbox tables have no direct end-user grants.
+
+Apply migration 008 and the dated scoped creative roles migration, then deploy growthops-connections with matching application code. See [live verification](TEST-EVIDENCE.md).

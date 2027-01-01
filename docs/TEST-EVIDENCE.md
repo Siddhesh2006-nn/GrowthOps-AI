@@ -1,4 +1,18 @@
 # Test evidence
+
+## 1 January 2027 release
+
+- Local runs passed 86 of 86 JavaScript tests and 3 of 3 Python tests. The worker fixture produced a 720×1280 H.264/AAC file. No live ad accounts were used.
+- The Meta and Google fixture replay inserted one row each and updated both on rerun. A currency mismatch in the second report and dates outside the import window both prevented a save.
+- On the public Vercel deployment, both sample ads played. Building the sample ad from four saved clips produced a fresh 720×1280 browser download with about 20 seconds of VP9 video and Opus audio. The [saved browser result](screenshots/release-render.jpg) shows the assembled ad. This test does not establish fresh two-photo inference.
+- Authenticated synthetic QA passed 13 checks across private media and team access. It covered file byte equality, cross-owner denial, deletion, report scope, role changes, draft and review actions, stale-version rejection, feedback, approval and revocation. The first deletion check was inconclusive and the repeat checked a fresh listing. Temporary sessions and users were removed. Final counts were zero QA users, grants and objects. The temporary QA handler was retired with HTTP 410. Visual preview in a signed-in browser was not separately tested.
+- One owner-only digest used the saved 31 December snapshot. The delivery receipt and matching Gmail inbox message were both verified. The daily scheduler was active at 14:30 UTC (20:00 IST). A scheduled arrival has not yet been observed.
+- The public screenshots contain only the demo workspace. No bulk messages or Instagram automation were activated.
+
+## Historical runs
+
+Earlier entries below describe the state on their respective dates. The release notes above supersede previous pending checks.
+
 Original suite executed locally using Node.js v24.24.0: 14 tests, 14 passed, 0 failed.
 Coverage: CSV duplicate update, atomic validation, CSV quoting and malformed input, currency separation, integer minor units, zero denominator, alert idempotence, approval transitions/version, revision feedback, lead score and dedupe, client report filter, CSV formula injection, script fidelity and seeded data.
 FFmpeg 7.1.6 rendered a real 12-second H.264 720×1280 clip from a synthetic test image using the local renderer. ffprobe confirmed width, height, codec and duration.

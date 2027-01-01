@@ -9,4 +9,4 @@ Apply reporting migrations 005 and 006, deploy the growthops-reporting Edge Func
 
 ## Verification
 [Actual workflow](https://siddhesh.n8ns.host/workflow/9HYni3x8iGylzusx) · [Sanitized export](../workflows/daily-owner-digest.json) · [Security results](../workflows/reporting-qa-result.json).
-Single-use short-lived ticket and single-use acknowledgement, verified sender check, private history. The first live scheduled email is pending opt-in and delivery QA.
+Single-use short-lived ticket and single-use acknowledgement, verified sender check, private history. Delivery is enabled for the verified deployment owner. On 1 January 2027 a single verification using the prior saved snapshot reached the inbox. The next scheduled run still needs separate confirmation. Other owners must opt in.
