@@ -16,6 +16,7 @@ export function studioMarkup(clientOptions,privateMode=false){
  <label class="ugc-photo" for="ugcProduct"><strong>Product photo *</strong><img id="ugcProductThumb" alt="Product preview" hidden><span id="ugcProductLabel">Upload original product</span><input id="ugcProduct" type="file" accept="image/jpeg,image/png,image/webp" required></label>
  <label class="ugc-photo" for="ugcModel"><strong>Model photo (optional)</strong><img id="ugcModelThumb" alt="Model preview" hidden><span id="ugcModelLabel">Upload an authorized adult model</span><input id="ugcModel" type="file" accept="image/jpeg,image/png,image/webp"></label>
  </div>
+ <div class="controls"><button type="button" id="ugcClearProduct" class="button subtle small" disabled>Remove product photo</button><button type="button" id="ugcClearModel" class="button subtle small" disabled>Remove model photo</button></div>
  <button type="button" id="ugcExample" class="button subtle">Try example product</button>
  <button type="button" id="assembleExample" class="button subtle">Build sample ad with voice</button>
  <small>Assemble four saved Wan clips and a Kokoro voice track on this device. No token or GPU required.</small>
@@ -70,7 +71,7 @@ export function studioMarkup(clientOptions,privateMode=false){
  </div>`;
 }
 export function bindStudio({ensureClient,log,save,download,toast,setBusy,storeMedia}){
- const form=$('studioForm');let built=null,result=null,url=null,working=false,configured=false,saved=false,revision=0;let clips=[null,null,null,null],clipSources=[null,null,null,null],clipMeta=[null,null,null,null],clipUrls=[],controller=null,combined=null,voiceBlob=null,voiceUrl=null,voiceTask=null;
+ const form=$('studioForm');let built=null,result=null,quickApprovalDraft=null,url=null,working=false,configured=false,saved=false,revision=0;let clips=[null,null,null,null],clipSources=[null,null,null,null],clipMeta=[null,null,null,null],clipUrls=[],controller=null,combined=null,voiceBlob=null,voiceUrl=null,voiceTask=null;
  function hideExample(){
   const v=$('samplePlayer');v.pause();v.hidden=true;v.removeAttribute('src');v.load();
   $('ugcEmpty').hidden=!!result;$('ugcVideo').hidden=!result;
@@ -89,7 +90,7 @@ export function bindStudio({ensureClient,log,save,download,toast,setBusy,storeMe
   };
  }
  const clearClips=()=>{clipUrls.forEach(x=>URL.revokeObjectURL(x));clipUrls=[];clips=[null,null,null,null];clipSources=[null,null,null,null];clipMeta=[null,null,null,null];};
- const clearOutput=()=>{result=null;hideExample();saved=false;$('ugcSave').disabled=true;$('ugcDownload').disabled=true;if($('ugcVault'))$('ugcVault').disabled=true;if(url){URL.revokeObjectURL(url);url=null;}$('ugcVideo').removeAttribute('src');$('ugcVideo').load();$('ugcVideo').hidden=true;$('ugcEmpty').hidden=false;};
+ const clearOutput=()=>{quickApprovalDraft=null;result=null;hideExample();saved=false;$('ugcSave').disabled=true;$('ugcDownload').disabled=true;if($('ugcVault'))$('ugcVault').disabled=true;if(url){URL.revokeObjectURL(url);url=null;}$('ugcVideo').removeAttribute('src');$('ugcVideo').load();$('ugcVideo').hidden=true;$('ugcEmpty').hidden=false;};
  const clearVoice=()=>{voiceTask?.cancel();voiceTask=null;voiceBlob=null;if(voiceUrl)URL.revokeObjectURL(voiceUrl);voiceUrl=null;$('hfVoicePreview').removeAttribute('src');$('hfVoicePreview').load();$('hfVoicePreview').hidden=true;$('hfVoiceDownload').disabled=true;$('hfVoice').value='';$('hfVoiceStatus').textContent='Generate four timed voice lines or import your own audio.';};
 
  const mode=()=>$('hfLength').value;
@@ -107,7 +108,7 @@ export function bindStudio({ensureClient,log,save,download,toast,setBusy,storeMe
  function clipChanged(){if(mode()==='flexible')clearVoice();clearOutput();}
  const clearCombined=()=>{combined=null;$('hfEditConsent').checked=false;$('hfApproveCombined').checked=false;$('hfApproveWrap').hidden=true;$('hfCombinedThumb').hidden=true;$('hfCombinedThumb').removeAttribute('src');$('hfCombinedFile').value='';$('hfCombinedStatus').textContent='No combined reference yet.';};
  const invalidate=()=>{quick.reset();revision++;$('hfConsent').checked=false;clearClips();clearVoice();clearCombined();clearOutput();if(!built)return;built=null;$('ugcControls').hidden=true;$('ugcState').textContent='Brief changed';$('ugcPlan').innerHTML='<p class="muted">Build the updated storyboard to continue.</p>';$('ugcSave').disabled=true;$('ugcResultNote').textContent='Build the updated brief before saving an ad.';};
- const thumbs=async(role,el)=>{const file=el.files[0],thumb=$(role+'Thumb'),label=$(role+'Label');if(thumb.dataset.url)URL.revokeObjectURL(thumb.dataset.url);thumb.hidden=true;if(!file){label.textContent=role==='ugcModel'?'Upload an authorized adult model':'Upload original product';return;}try{const data=await imageData(file);if(el.files[0]!==file)return;thumb.src=data;thumb.hidden=false;label.textContent=file.name;}catch(e){el.value='';label.textContent='Choose a valid image';toast(e.message,true);}};
+ const thumbs=async(role,el)=>{const file=el.files[0],thumb=$(role+'Thumb'),label=$(role+'Label'),remove=$(role==='ugcModel'?'ugcClearModel':'ugcClearProduct');remove.disabled=working||!file;if(thumb.dataset.url)URL.revokeObjectURL(thumb.dataset.url);thumb.hidden=true;if(!file){label.textContent=role==='ugcModel'?'Upload an authorized adult model':'Upload original product';return;}try{const data=await imageData(file);if(el.files[0]!==file)return;thumb.src=data;thumb.hidden=false;label.textContent=file.name;}catch(e){if(el.files[0]!==file)return;el.value='';remove.disabled=true;label.textContent='Choose a valid image';toast(e.message,true);}};
  form.addEventListener('input',invalidate);
  $('ugcExample').onclick=async()=>{if(working)return;const button=$('ugcExample');button.disabled=true;try{
  const reply=await fetch('/assets/ugc-sample.json');if(!reply.ok)throw Error('Example is unavailable.');
@@ -116,6 +117,13 @@ export function bindStudio({ensureClient,log,save,download,toast,setBusy,storeMe
  for(const [key,value] of Object.entries({product:example.brief.product,benefit:example.brief.benefit,cta:example.brief.cta,style:example.brief.style,audience:'Daily commuters'}))form.elements[key].value=value;
  invalidate();await thumbs('ugcProduct',$('ugcProduct'));await thumbs('ugcModel',$('ugcModel'));toast('Fictional example loaded. Build a storyboard.');return true;
  }catch(e){toast(e.message,true);}finally{button.disabled=false;}};
+ const removePhoto=role=>{
+  if(working)return;const input=$(role);input.value='';
+  if(role==='ugcModel'){$('ugcConsentWrap').hidden=true;form.elements.consent.checked=false;}
+  invalidate();thumbs(role,input);
+ };
+ $('ugcClearProduct').onclick=()=>removePhoto('ugcProduct');
+ $('ugcClearModel').onclick=()=>removePhoto('ugcModel');
  $('ugcProduct').addEventListener('change',()=>thumbs('ugcProduct',$('ugcProduct')));
  $('ugcModel').addEventListener('change',()=>{const f=$('ugcModel');$('ugcConsentWrap').hidden=!f.files.length;form.elements.consent.checked=false;thumbs('ugcModel',f);});
  async function health(){try{const r=await fetch('/api/ugc/health',{cache:'no-store'});const d=await r.json();configured=r.ok&&d.configured===true;}catch{configured=false;}
@@ -133,7 +141,7 @@ export function bindStudio({ensureClient,log,save,download,toast,setBusy,storeMe
  $('hfEditProvider').onchange=updateEditor;
  function updateProvider(){const provider=HF_PROVIDERS[$('hfProvider').value];$('hfConsent').checked=false;$('hfConsentText').textContent='I authorize sending reference images and prompts to the public Hugging Face Space '+provider.repo+'. No confidential assets. Use only a free account.';$('hfProviderLink').href=provider.page;}
  $('hfProvider').onchange=updateProvider;
- function lock(on){working=on;$('quickAd').querySelectorAll('button,input').forEach(e=>e.disabled=on);$('creatorCut').querySelectorAll('button,input').forEach(e=>e.disabled=on);$('hfFinish').disabled=on;$('samplePresenter').disabled=on;$('sampleProduct').disabled=on;setBusy(on);form.querySelectorAll('input,textarea,select,button').forEach(e=>e.disabled=on);$('ugcPlan').querySelectorAll('textarea').forEach(e=>e.disabled=on);$('ugcExport').disabled=on;$('ugcRun').disabled=on||!configured;$('ugcResult').disabled=on;$('hfLength').disabled=on;$('hfCaptionOnly').disabled=on;$('hfEditProvider').disabled=on;$('hfProvider').disabled=on;$('hfQuality').disabled=on;$('hfToken').disabled=on;$('hfConsent').disabled=on;$('hfVoice').disabled=on;$('hfVoiceChoice').disabled=on;$('hfMakeVoice').disabled=on;$('hfCancelVoice').disabled=!voiceTask;$('hfVoiceDownload').disabled=on||!voiceBlob;$('hfEditConsent').disabled=on;$('hfMakeCombined').disabled=on;$('hfCopyCombined').disabled=on;$('hfCombinedFile').disabled=on;$('hfApproveCombined').disabled=on;$('hfStop').disabled=!controller;$('hfShots').querySelectorAll('button,input').forEach(e=>e.disabled=on);refreshControls();}
+ function lock(on){working=on;$('quickAd').querySelectorAll('button,input').forEach(e=>e.disabled=on);$('creatorCut').querySelectorAll('button,input').forEach(e=>e.disabled=on);$('hfFinish').disabled=on;$('samplePresenter').disabled=on;$('sampleProduct').disabled=on;setBusy(on);form.querySelectorAll('input,textarea,select,button').forEach(e=>e.disabled=on);$('ugcClearProduct').disabled=on||!$('ugcProduct').files.length;$('ugcClearModel').disabled=on||!$('ugcModel').files.length;$('ugcPlan').querySelectorAll('textarea').forEach(e=>e.disabled=on);$('ugcExport').disabled=on;$('ugcRun').disabled=on||!configured;$('ugcResult').disabled=on;$('hfLength').disabled=on;$('hfCaptionOnly').disabled=on;$('hfEditProvider').disabled=on;$('hfProvider').disabled=on;$('hfQuality').disabled=on;$('hfToken').disabled=on;$('hfConsent').disabled=on;$('hfVoice').disabled=on;$('hfVoiceChoice').disabled=on;$('hfMakeVoice').disabled=on;$('hfCancelVoice').disabled=!voiceTask;$('hfVoiceDownload').disabled=on||!voiceBlob;$('hfEditConsent').disabled=on;$('hfMakeCombined').disabled=on;$('hfCopyCombined').disabled=on;$('hfCombinedFile').disabled=on;$('hfApproveCombined').disabled=on;$('hfStop').disabled=!controller;$('hfShots').querySelectorAll('button,input').forEach(e=>e.disabled=on);refreshControls();}
  async function show(blob,source,expected=undefined){hideExample();if(blob.size<100||blob.size>200_000_000)throw Error('Select a valid MP4 under 200 MB');const next=URL.createObjectURL(blob),vid=$('ugcVideo');try{await new Promise((resolve,reject)=>{const timer=setTimeout(()=>{cleanup();reject(Error('Could not read video metadata'));},10000);function cleanup(){clearTimeout(timer);vid.removeEventListener('loadedmetadata',good);vid.removeEventListener('seeked',good);vid.removeEventListener('error',bad);}let seekingEnd=false;
   function good(){
    // Streaming MediaRecorder output can initially have an unknown duration.
@@ -152,7 +160,7 @@ export function bindStudio({ensureClient,log,save,download,toast,setBusy,storeMe
    }else resolve();
   }
   function bad(){cleanup();reject(Error('Video could not be played. Import a valid MP4.'));}vid.addEventListener('loadedmetadata',good);vid.addEventListener('error',bad);vid.src=next;});}catch(e){URL.revokeObjectURL(next);if(url)vid.src=url;else vid.removeAttribute('src');throw e;}
-  if(url)URL.revokeObjectURL(url);url=next;result=blob;saved=false;vid.hidden=false;$('ugcEmpty').hidden=true;$('ugcDownload').disabled=false;if($('ugcVault'))$('ugcVault').disabled=false;$('ugcSave').disabled=!built;$('ugcResultNote').textContent=source+' · '+Math.round(vid.duration)+' seconds · '+vid.videoWidth+' × '+vid.videoHeight+' · Review accuracy before use. Download or explicitly save to your private vault.'; }
+  if(url)URL.revokeObjectURL(url);url=next;result=blob;quickApprovalDraft=null;saved=false;vid.hidden=false;$('ugcEmpty').hidden=true;$('ugcDownload').disabled=false;if($('ugcVault'))$('ugcVault').disabled=false;$('ugcSave').disabled=!built;$('ugcResultNote').textContent=source+' · '+Math.round(vid.duration)+' seconds · '+vid.videoWidth+' × '+vid.videoHeight+' · Review accuracy before use. Download or explicitly save to your private vault.'; }
  function paintShots(){
   clipUrls.forEach(x=>URL.revokeObjectURL(x));clipUrls=[];
   $('hfShots').innerHTML=clips.map((clip,i)=>{let u='';if(clip){u=URL.createObjectURL(clip);clipUrls.push(u);}return `<article class="hf-shot"><strong>${i+1}. ${SCENES[i].name}</strong><span class="tag">${clip?esc(clipSources[i])+' · '+clipMeta[i]?.duration.toFixed(1)+' s':'Pending'}</span>${clip?`<video controls playsinline preload="metadata" src="${u}"></video><button type="button" data-clip-download="${i}" class="button subtle">Download shot</button>`:''}<div class="controls"><button type="button" class="button subtle" data-clip-prompt="${i}">Copy prompt</button><label class="ugc-import">Import scene<input type="file" data-clip-file="${i}" accept="video/mp4,video/webm"></label></div></article>`;}).join('');
@@ -225,11 +233,13 @@ export function bindStudio({ensureClient,log,save,download,toast,setBusy,storeMe
  throw Error('Render exceeded polling window; check local worker.');
  }catch(e){$('ugcState').textContent='Render not complete';$('ugcStatus').textContent=e.message;toast(e.message,true);}finally{lock(false);}};
  $('ugcResult').onchange=async()=>{if(working)return;try{const file=$('ugcResult').files[0];if(!file)return;if(!/^video\/(mp4|webm)$/.test(file.type)&&! /\.(mp4|webm)$/i.test(file.name))throw Error('Choose MP4 or WebM');await show(file,'User-imported MP4 (generation not verified)');$('ugcState').textContent='Video imported';toast('MP4 ready to review');}catch(e){toast(e.message,true);}};
- if($('ugcVault'))$('ugcVault').onclick=async()=>{if(!result||working||!storeMedia)return;const b=$('ugcVault');b.disabled=true;try{await storeMedia(result,(built?.job?.brief?.product||'growthops-ad')+'.'+(result.type.includes('webm')?'webm':'mp4'));}catch(e){toast(e.message,true);}finally{b.disabled=false;}};
+ if($('ugcVault'))$('ugcVault').onclick=async()=>{if(!result||working||!storeMedia)return;const b=$('ugcVault');b.disabled=true;try{await storeMedia(result,(quickApprovalDraft?.title||built?.job?.brief?.product||'growthops-ad')+'.'+(result.type.includes('webm')?'webm':'mp4'));}catch(e){toast(e.message,true);}finally{b.disabled=false;}};
  $('ugcDownload').onclick=()=>{if(result)download(result,'growthops-ugc-ad.'+(result.type.includes('webm')?'webm':'mp4'));};
- $('ugcSave').onclick=async()=>{if(!built||!result||saved)return;try{const j=currentJob();await save({clientId:built.clientId,title:j.brief.product+' — UGC-style ad',format:'Vertical video',hook:j.scenes[0].narration,body:j.scenes[1].narration+' / '+j.scenes[2].narration,cta:j.scenes[3].narration});saved=true;$('ugcSave').disabled=true;toast('Brief saved to approval queue. Video is still local; retain the downloaded MP4.');}catch(e){toast(e.message,true);}};
+ $('ugcSave').onclick=async()=>{if((!built&&!quickApprovalDraft)||!result||saved||working)return;try{if(quickApprovalDraft)await save(quickApprovalDraft);else{const j=currentJob();await save({clientId:built.clientId,title:j.brief.product+' — UGC-style ad',format:'Vertical video',hook:j.scenes[0].narration,body:j.scenes[1].narration+' / '+j.scenes[2].narration,cta:j.scenes[3].narration});}saved=true;$('ugcSave').disabled=true;toast('Brief saved to approval queue. Video is still local; retain the downloaded MP4.');}catch(e){toast(e.message,true);}};
  bindCut({form,lock,show});
- const quick=bindQuickAd({form,lock,show,clearOutput});
+ const quick=bindQuickAd({form,lock,show,ensureClient,onGenerated:draft=>{
+  quickApprovalDraft=draft;$('ugcState').textContent='Quick ad ready';$('ugcSave').disabled=false;
+ }});
  // Dispose local object URLs when leaving the Studio.
  const observer=new MutationObserver(()=>{if(!form.isConnected){observer.disconnect();quick.dispose();controller?.abort();voiceTask?.cancel();if(voiceUrl)URL.revokeObjectURL(voiceUrl);clearClips();if(url)URL.revokeObjectURL(url);}});observer.observe(document.getElementById('content'),{childList:true});
 }

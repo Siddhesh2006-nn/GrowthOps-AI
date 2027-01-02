@@ -88,3 +88,19 @@ test('guest GPU exhaustion is actionable with no second submission',async()=>{
  await assert.rejects(renderLtx({...job,token:'',fetcher:f}),/Guest access unavailable/);
  assert.equal(attempts,1);
 });
+test('quick approval saves the generated line and correct client without a four-scene storyboard',async()=>{
+ const {quickApproval}=await import('../public/ltx.js');
+ const first=quickApproval(v,false,line);
+ assert.equal(first.hook,line);
+ assert.equal(first.clientId,v.clientId);
+ assert.equal(first.format,'Vertical video · 6s');
+ assert.match(first.body,/Product demo with voiceover/);
+ assert.match(quickApproval({...v,consent:'on'},true,line).body,/Speaking presenter/);
+ assert.throws(()=>quickApproval(v,true,line),/permission/);
+});
+test('studio offers individual removal and copy controls',()=>{
+ const html=studioMarkup('');
+ assert.match(html,/id="ugcClearModel"[^>]+disabled>Remove model photo/);
+ assert.match(html,/id="ugcClearProduct"[^>]+disabled>Remove product photo/);
+ assert.match(html,/id="ltxCopy" hidden>Copy prompt/);
+});
